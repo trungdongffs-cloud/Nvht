@@ -1,1649 +1,561 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="day">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FieldQuest RPG — Final IRL Edition</title>
-  <style>
-    :root {
-      --bg-deep: #0b1324;
-      --bg-mid: #13223d;
-      --surface-soft: rgba(255, 255, 255, 0.08);
-      --surface-strong: rgba(20, 33, 58, 0.94);
-      --glass-border: rgba(186, 214, 255, 0.22);
-      --text-main: #f3f7ff;
-      --text-muted: #a6bad9;
-      --gold-300: #f2d586;
-      --gold-500: #d5a33b;
-      --emerald-100: rgba(37, 149, 107, 0.22);
-      --emerald-400: #45b889;
-      --sky-400: #38bdf8;
-      --violet-400: #c084fc;
-      --shadow-card: 0 10px 26px rgba(3, 8, 20, 0.35);
-      --shadow-float: 0 20px 48px rgba(2, 6, 16, 0.6);
-    }
-
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      color: var(--text-main);
-      background:
-        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.2), transparent 42%),
-        radial-gradient(circle at 85% 18%, rgba(192, 132, 252, 0.16), transparent 45%),
-        linear-gradient(160deg, var(--bg-deep), var(--bg-mid));
-      min-height: 100vh;
-    }
-
-    body.showcase-mode .app-header,
-    body.showcase-mode .tab-nav,
-    body.showcase-mode .action-bar { display: none; }
-
-    .app-shell { max-width: 1180px; margin: 0 auto; padding: 16px 14px 88px; }
-    .glass-card {
-      background: var(--surface-soft);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(12px);
-      border-radius: 20px;
-      box-shadow: var(--shadow-card);
-    }
-
-    .app-header {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 12px; padding: 14px 18px; margin-bottom: 12px;
-    }
-    .brand-row { display: flex; align-items: center; gap: 12px; }
-    .avatar-orb {
-      width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center;
-      font-size: 1.65rem; background: rgba(255, 255, 255, 0.12);
-      border: 1.5px solid var(--gold-300);
-    }
-    .brand-title { margin: 0; font-size: 1.15rem; font-weight: 800; }
-    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .pill {
-      padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
-      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.14);
-    }
-    .pill.gold { border-color: rgba(242, 213, 134, 0.55); color: var(--gold-300); }
-    .pill.emerald { border-color: rgba(69, 184, 137, 0.55); color: #8ef0c5; }
-
-    .header-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-    .btn {
-      border: 1px solid var(--glass-border); border-radius: 12px; padding: 8px 12px;
-      color: var(--text-main); background: rgba(255, 255, 255, 0.08);
-      font-weight: 700; font-size: 0.82rem; cursor: pointer;
-    }
-    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-sm { padding: 5px 9px; font-size: 0.75rem; border-radius: 10px; }
-    .btn-royal {
-      background: linear-gradient(135deg, #d5a33b, #b93d5d);
-      border-color: #fff2be; color: #fffdf5;
-    }
-    .btn-soft { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.35); }
-
-    .tab-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .tab-btn {
-      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--glass-border);
-      background: rgba(255, 255, 255, 0.06); color: var(--text-muted);
-      font-weight: 800; font-size: 0.82rem; cursor: pointer;
-    }
-    .tab-btn.active {
-      color: var(--bg-deep); background: linear-gradient(135deg, var(--gold-300), #9be7ff);
-      border-color: transparent;
-    }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    .flex-between { display: flex; align-items: center; justify-content: space-between; }
-    .small-muted { font-size: 0.78rem; color: var(--text-muted); }
-    .badge-count {
-      padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 800;
-      background: rgba(255, 255, 255, 0.14);
-    }
-    .input, .select, .textarea {
-      width: 100%; border-radius: 12px; border: 1px solid var(--glass-border);
-      background: rgba(8, 15, 30, 0.65); color: var(--text-main);
-      padding: 9px 11px; font-size: 0.84rem;
-    }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    @media (max-width: 820px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
-
-    .wing-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-    .entry-card {
-      padding: 10px; border-radius: 16px; background: var(--surface-strong);
-      border: 1px solid var(--glass-border); display: flex; flex-direction: column; gap: 8px;
-    }
-    .entry-thumb {
-      width: 100%; height: 148px; object-fit: cover; border-radius: 12px;
-      background: rgba(255, 255, 255, 0.05);
-    }
-    .ghost-slot { border-style: dashed; opacity: 0.68; background: rgba(255, 255, 255, 0.03); }
-
-    .companion-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-    .meter-box { padding: 8px 10px; border-radius: 12px; background: rgba(0, 0, 0, 0.28); }
-    .meter-track { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; margin-top: 5px; }
-    .meter-fill { height: 100%; background: linear-gradient(90deg, var(--sky-400), var(--emerald-400)); }
-
-    /* Loot Bag */
-    .loot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 12px; }
-    .loot-card {
-      position: relative; padding: 12px 10px; border-radius: 16px; text-align: center;
-      border: 1px solid var(--glass-border); background: var(--surface-strong); cursor: pointer;
-    }
-    .loot-card.locked { opacity: 0.5; cursor: default; }
-    .loot-sprite { font-size: 1.9rem; }
-    .loot-name { font-weight: 800; font-size: 0.84rem; margin-top: 4px; }
-    .loot-req { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
-    .loot-card.equipped {
-      border-color: var(--emerald-400);
-      background: linear-gradient(155deg, var(--emerald-100), var(--surface-strong));
-      box-shadow: 0 0 0 2px rgba(69, 184, 137, 0.35), var(--shadow-card);
-    }
-    .loot-equipped-badge {
-      position: absolute; top: -8px; left: 8px; padding: 2px 8px; border-radius: 999px;
-      font-size: 0.62rem; font-weight: 800; color: #fff;
-      background: linear-gradient(135deg, #25956b, #166a4b);
-      border: 1px solid rgba(255, 255, 255, 0.65);
-    }
-    .loot-card.just-dropped {
-      border-color: #f5d87e;
-      background: linear-gradient(155deg, rgba(242, 213, 134, 0.26), var(--surface-strong));
-      box-shadow: 0 0 0 3px rgba(242, 213, 134, 0.45), 0 12px 26px rgba(213, 163, 59, 0.35);
-      animation: lootDropGlow 1.5s ease-in-out 2;
-    }
-    .loot-new-badge {
-      position: absolute; top: -8px; right: 8px; padding: 2px 8px; border-radius: 999px;
-      font-size: 0.63rem; font-weight: 800; color: #fffdf5;
-      background: linear-gradient(135deg, #e5b84f, #b93d5d); border: 1px solid #fff2be;
-    }
-    @keyframes lootDropGlow {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-3px) scale(1.03); }
-    }
-
-    /* Alchemy */
-    .alchemy-grid { display: grid; grid-template-columns: 1.1fr 1fr 1.1fr; gap: 14px; }
-    @media (max-width: 900px) { .alchemy-grid { grid-template-columns: 1fr; } }
-    .alchemy-panel, .alchemy-cauldron { padding: 14px; border-radius: 20px; }
-    .alchemy-badge {
-      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
-      border-radius: 999px; font-size: 0.72rem; font-weight: 800;
-      background: rgba(112, 165, 255, 0.16); border: 1px solid rgba(112, 165, 255, 0.45);
-    }
-    .alchemy-slots { display: flex; align-items: center; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
-    .alchemy-slot {
-      flex: 1 1 88px; min-height: 76px; border-radius: 14px; cursor: pointer;
-      border: 1.5px dashed var(--glass-border); background: var(--surface-soft);
-      color: var(--text-main); font-size: 0.76rem; font-weight: 700; padding: 6px;
-    }
-    .alchemy-slot.filled { border-style: solid; border-color: var(--gold-500); background: var(--surface-strong); }
-    .alchemy-plus { font-weight: 800; color: var(--text-muted); }
-    .alchemy-actions { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .alchemy-pool, .alchemy-shelf {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-      gap: 8px; max-height: 420px; overflow: auto;
-    }
-    .alchemy-mini-card {
-      border: 1px solid var(--glass-border); border-radius: 14px; padding: 8px;
-      background: var(--surface-strong); text-align: left; cursor: pointer; color: var(--text-main);
-    }
-    .alchemy-mini-card.selected { border-color: var(--gold-500); box-shadow: 0 0 0 2px rgba(213, 163, 59, 0.28); }
-    .alchemy-sim-pill {
-      display: inline-block; margin-top: 4px; padding: 1px 6px; border-radius: 999px;
-      font-size: 0.62rem; font-weight: 800; background: rgba(192, 132, 252, 0.2); color: #e9d5ff;
-    }
-
-    /* Cell Map */
-    .cellmap-shell { padding: 12px; border-radius: 22px; }
-    .cellmap-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .cellmap-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.76rem; font-weight: 700; }
-    .cellmap-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
-    .cellmap-legend .dot.real { background: #38bdf8; }
-    .cellmap-legend .dot.sim { background: #c084fc; }
-    .cellmap-legend .dot.ghost { border: 1.5px dashed rgba(148, 163, 184, 0.9); background: transparent; }
-    .cellmap-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .cellmap-toggle {
-      display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; font-weight: 700;
-      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--glass-border); background: var(--surface-soft); cursor: pointer;
-    }
-    .cellmap-stage {
-      position: relative; height: min(64vh, 560px); min-height: 360px; border-radius: 18px;
-      overflow: hidden; border: 1px solid var(--glass-border);
-      background: radial-gradient(circle at 50% 45%, rgba(30, 64, 115, 0.35), rgba(10, 16, 30, 0.95));
-      touch-action: none;
-    }
-    #cellMapCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
-    #cellMapCanvas.dragging { cursor: grabbing; }
-    .cellmap-hud {
-      position: absolute; left: 12px; bottom: 12px; padding: 5px 10px; border-radius: 999px;
-      font-size: 0.72rem; font-weight: 800; color: #e2e8f0; background: rgba(15, 23, 42, 0.78); pointer-events: none;
-    }
-    .cellmap-inspector {
-      position: absolute; right: 12px; bottom: 12px; max-width: 280px; padding: 10px 12px;
-      border-radius: 14px; color: #f8fafc; font-size: 0.78rem;
-      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(242, 213, 134, 0.55);
-    }
-
-    /* Modals */
-    .modal-backdrop {
-      position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
-      padding: 16px; background: rgba(3, 8, 18, 0.72); backdrop-filter: blur(6px); z-index: 60;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      width: min(720px, 100%); max-height: 88vh; overflow: auto; padding: 18px;
-      border-radius: 22px; background: var(--surface-strong);
-      border: 1px solid var(--gold-500); box-shadow: var(--shadow-float);
-    }
-    .celeb-modal .modal.esc-lock-pulse { animation: lootEscPulse 0.42s ease; }
-    @keyframes lootEscPulse {
-      0% { box-shadow: var(--shadow-float), 0 0 0 0 rgba(242, 213, 134, 0.9); border-color: var(--gold-300); }
-      50% { box-shadow: var(--shadow-float), 0 0 0 7px rgba(242, 213, 134, 0.45), 0 0 28px rgba(213, 163, 59, 0.55); border-color: #fff2be; }
-      100% { box-shadow: var(--shadow-float), 0 0 0 0 rgba(242, 213, 134, 0); border-color: var(--gold-500); }
-    }
-
-    /* Toast Stack */
-    .toast-stack {
-      position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column;
-      gap: 8px; width: min(370px, calc(100vw - 32px)); z-index: 90;
-    }
-    .toast-card {
-      position: relative; overflow: hidden; padding: 11px 12px 14px; border-radius: 14px;
-      background: rgba(15, 23, 42, 0.96); border: 1px solid var(--glass-border); box-shadow: var(--shadow-card);
-    }
-    .toast-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--gold-300); }
-    .before-after-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 8px; }
-    .before-after-strip img { width: 100%; height: 96px; object-fit: cover; border-radius: 10px; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#1e5fa8" />
+<title>FieldQuest RPG v3.1.4 Final — Auto-Scan AI, Google Auth, Modal Fix & Merge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+    --font-display: 'Playfair Display', Georgia, serif;
+    --bg: linear-gradient(155deg, #dff0ff 0%, #eef7ff 45%, #e6f4ec 100%);
+    --surface: rgba(255,255,255,0.92);
+    --surface-soft: rgba(220,238,255,0.65);
+    --border: rgba(201,154,59,0.45);
+    --text: #152b44;
+    --sub: #476280;
+    --sky: #2b7fd4;
+    --gold: #b88424;
+    --emerald: #1b7e59;
+    --rose: #b93d5d;
+    --rose-bg: #fde6ec;
+  }
+  [data-theme="night"] {
+    --bg: linear-gradient(155deg, #0b1628 0%, #10243d 55%, #0b1424 100%);
+    --surface: rgba(18,36,61,0.94);
+    --surface-soft: rgba(34,65,102,0.55);
+    --border: rgba(235,190,90,0.42);
+    --text: #f0f6ff;
+    --sub: #b4cbe4;
+    --rose-bg: rgba(218,86,120,0.24);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font-sans); color: var(--text); background: var(--bg) fixed; padding: 14px 14px 96px; }
+  .shell { max-width: 1080px; margin: 0 auto; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-bottom: 14px; box-shadow: 0 10px 28px rgba(21,43,68,0.08); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .title { font-family: var(--font-display); font-weight: 800; margin: 0; }
+  .sub { color: var(--sub); font-size: 0.82rem; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 14px; border-radius: 12px; border: 1px solid transparent; font-weight: 700; font-size: 0.83rem; cursor: pointer; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-royal { background: linear-gradient(135deg, #2b7fd4, #1b7e59); color: #fff; }
+  .btn-gold { background: linear-gradient(135deg, #e5b84f, #b88424); color: #fff; }
+  .btn-emerald { background: #1b7e59; color: #fff; }
+  .btn-soft { background: var(--surface-soft); color: var(--text); border-color: var(--border); }
+  .btn-danger { background: var(--rose-bg); color: var(--rose); }
+  .input, .select, .textarea { width: 100%; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--sub); margin-bottom: 4px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .item-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 18px; padding: 12px; text-align: center; cursor: pointer; position: relative; }
+  .item-card img { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; border: 2px solid #d5a33b; }
+  .badge-retry { position: absolute; top: 8px; right: 8px; background: #fef0d5; color: #9c5700; border: 1px solid #e5b84f; border-radius: 999px; padding: 2px 8px; font-size: 0.7rem; font-weight: 800; }
+  .dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 60; display: flex; gap: 6px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 22px; padding: 6px; box-shadow: 0 14px 34px rgba(0,0,0,0.18); }
+  .dock button { border: none; background: transparent; color: var(--sub); font-weight: 700; padding: 8px 14px; border-radius: 16px; cursor: pointer; }
+  .dock button.active { background: #2b7fd4; color: #fff; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .modal-backdrop { position: fixed; inset: 0; z-index: 120; background: rgba(11,27,48,0.65); display: none; align-items: center; justify-content: center; padding: 14px; }
+  .modal-backdrop.open { display: flex; }
+  .modal { width: 100%; max-width: 540px; max-height: 88vh; overflow-y: auto; background: var(--surface); border: 1.5px solid var(--border); border-radius: 22px; padding: 18px; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -18px; background: var(--surface); padding: 10px 0 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  .modal-x { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--rose-bg); color: var(--rose); font-weight: 800; cursor: pointer; }
+  .toast-box { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: 6px; width: min(92vw, 420px); pointer-events: none; }
+  .toast { background: #10243d; color: #fff; border: 1px solid #f2d586; padding: 10px 14px; border-radius: 14px; font-size: 0.82rem; font-weight: 600; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.76rem; font-weight: 700; }
+</style>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="glass-card app-header">
-      <div class="brand-row">
-        <div class="avatar-orb" id="charAvatar">🌱</div>
-        <div>
-          <h1 class="brand-title">FieldQuest RPG</h1>
-          <div class="pill-row">
-            <span class="pill gold" id="charLevelPill">Lv.1 · 0 XP</span>
-            <span class="pill" id="charTitlePill">Danh hiệu: Tân Binh Thực Địa</span>
-            <span class="pill emerald" id="charPerkPill">Perk: Mặc định theo cấp</span>
-            <span class="pill" id="charBuffPill">Buff: Chưa có</span>
-          </div>
+<div class="toast-box" id="toastBox"></div>
+<div class="shell">
+  <div class="card topbar">
+    <div>
+      <h2 class="title">FieldQuest RPG v3.1.4 Final</h2>
+      <div class="sub">Auto-Scan AI & Auto-Save + Silent Draft Fallback + Google Auth + IndexedDB v2 + Modal Fix + Safe Merge</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span class="pill" id="aiStatusPill">AI: Chế độ nháp</span>
+      <span class="pill" id="cloudStatusPill">Google: Chưa đăng nhập</span>
+      <button type="button" class="btn btn-soft" onclick="toggleTheme()">🌓 Nền</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: QUÉT AI & TỰ LƯU -->
+  <section id="tab-scan" class="tab active">
+    <div class="row">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <h3 class="title" style="font-size:1.05rem;">📸 Quét & Tự phân tích — Tự lưu</h3>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:700; cursor:pointer;">
+            <input type="checkbox" id="autoScanSaveToggle" checked onchange="saveAutoMode()" />
+            ⚡ Tự phân tích & tự lưu
+          </label>
         </div>
+        <input type="file" id="photoInput" accept="image/*" capture="environment" onchange="onPhotoPick(event)" style="margin-bottom:10px;" />
+        <div id="previewWrap" style="text-align:center; margin-bottom:10px;">
+          <img id="previewImg" style="max-width:100%; max-height:260px; border-radius:14px; display:none;" alt="Preview" />
+        </div>
+        <div class="field">
+          <label for="scanHint">Gợi ý thêm cho AI</label>
+          <input id="scanHint" class="input" placeholder="VD: côn trùng trên lá, tờ tiền, hoa dại..." />
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-royal" id="btnRunAi" onclick="runAiAnalysis({ silent: false })" disabled>✨ Phân tích AI thủ công</button>
+          <button type="button" class="btn btn-gold" onclick="exportBackupJson()">⬇️ Xuất JSON</button>
+          <button type="button" class="btn btn-emerald" onclick="document.getElementById('mergeInput').click()">🧬 Gộp JSON cũ+mới</button>
+          <input type="file" id="mergeInput" accept="application/json" style="display:none;" onchange="mergeBackupJson(event)" />
+        </div>
+        <div class="sub" id="pipelineStatus" style="margin-top:8px;">Sẵn sàng chụp/chọn ảnh (không chặn mở app nếu chưa có API key).</div>
       </div>
-      <div class="header-actions">
-        <button type="button" class="btn btn-soft btn-sm" onclick="openLootModal()">🎒 Túi Loot</button>
-        <button type="button" class="btn btn-soft btn-sm" onclick="openWheelModal()">🎡 Vòng quay</button>
-        <button type="button" class="btn btn-sm" id="btnLiteFx" onclick="toggleLiteFx()">⚡ FX: Bật</button>
-        <button type="button" class="btn btn-sm" id="btnSoundFx" onclick="toggleSoundFx()">🔊 SFX: Bật</button>
-        <button type="button" class="btn btn-sm" onclick="toggleShowcaseMode()">🖼️ Triển lãm</button>
-        <button type="button" class="btn btn-sm" onclick="exportRecapCanvas()">📸 Recap</button>
-        <button type="button" class="btn btn-sm" onclick="exportJsonBackup()">💾 Xuất</button>
-        <button type="button" class="btn btn-sm" onclick="openImportModeModal()">📥 Nhập</button>
-        <input id="jsonImportInput" type="file" accept="application/json" hidden onchange="handleJsonImportFileChange(event)" />
-      </div>
-    </header>
 
-    <nav class="tab-nav" aria-label="Điều hướng chính">
-      <button type="button" class="tab-btn active" data-tab="scan" onclick="switchTab('scan')">📷 Quét &amp; Quest</button>
-      <button type="button" class="tab-btn" data-tab="collection" onclick="switchTab('collection')">🏛️ Bảo tàng</button>
-      <button type="button" class="tab-btn" data-tab="alchemy" onclick="switchTab('alchemy')">⚗️ Giả kim</button>
-      <button type="button" class="tab-btn" data-tab="cellmap" onclick="switchTab('cellmap')">🧬 Map tế bào</button>
-    </nav>
-
-    <!-- TAB 1: QUÉT & QUEST -->
-    <section class="tab-panel active" id="tab-scan">
-      <div class="grid-2">
-        <div class="glass-card" style="padding:16px;">
-          <div class="flex-between" style="margin-bottom:10px;">
-            <strong>📷 Chụp &amp; Lưu chiến tích thật</strong>
-            <span class="badge-count" id="scanClusterHint">Cụm tự động</span>
-          </div>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <input id="scanTitle" class="input" placeholder="Tên (vd: Ghế mây, Bọ rùa...)" />
-            <select id="scanWing" class="select">
-              <option value="bio">🌿 Cánh Sinh Vật</option>
-              <option value="hunt">🔎 Cánh Truy Tìm</option>
-              <option value="life">🧭 Cánh Đời Sống</option>
-              <option value="sky">☁️ Cánh Trời &amp; Ghi Chép</option>
-            </select>
-          </div>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <input id="scanLocation" class="input" placeholder="Địa điểm (vd: Vườn nhà, Cao Lãnh)" />
-            <select id="scanRarity" class="select">
-              <option value="Common">Common (+20 XP)</option>
-              <option value="Uncommon">Uncommon (+30 XP)</option>
-              <option value="Rare">Rare (+45 XP)</option>
-              <option value="Epic">Epic (+65 XP)</option>
-              <option value="Legendary">Legendary (+90 XP)</option>
-            </select>
-          </div>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <input id="scanFile" type="file" accept="image/*" class="input" onchange="handleScanFileChange(event)" />
-            <div style="display:flex;gap:6px;">
-              <input id="scanGps" class="input" placeholder="GPS (tuỳ chọn)" />
-              <button type="button" class="btn btn-sm" onclick="startVoiceNote('scanNote')">🎙️</button>
-            </div>
-          </div>
-          <textarea id="scanNote" class="textarea" rows="2" placeholder="Ghi chú ngắn..." style="margin-bottom:10px;"></textarea>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-royal" onclick="saveScanEntry()">✨ Lưu thẻ &amp; Cho Linh thú ăn</button>
-            <button type="button" class="btn btn-soft" onclick="grantManualXp(25, 'Hoàn thành quest thủ công')">⚡ +25 XP Quest</button>
-          </div>
-          <div class="small-muted" id="scanWarning" style="margin-top:8px;"></div>
-        </div>
-
-        <div class="glass-card" style="padding:16px;">
-          <div class="flex-between">
-            <strong>🐾 Linh thú đang đeo</strong>
-            <span class="badge-count" id="companionStageBadge">Dormant</span>
-          </div>
-          <div class="small-muted" id="companionFeedSummary" style="margin-top:6px;">
-            Không tụt chỉ số khi nghỉ · Chống ăn trùng theo thẻ.
-          </div>
-          <div class="companion-bars">
-            <div class="meter-box">
-              <div class="small-muted">🌿 Tự nhiên <strong id="feedBioVal">0</strong></div>
-              <div class="meter-track"><div class="meter-fill" id="feedBioBar" style="width:0%"></div></div>
-            </div>
-            <div class="meter-box">
-              <div class="small-muted">🔎 Truy tìm <strong id="feedHuntVal">0</strong></div>
-              <div class="meter-track"><div class="meter-fill" id="feedHuntBar" style="width:0%"></div></div>
-            </div>
-            <div class="meter-box">
-              <div class="small-muted">🧭 Đời sống <strong id="feedLifeVal">0</strong></div>
-              <div class="meter-track"><div class="meter-fill" id="feedLifeBar" style="width:0%"></div></div>
-            </div>
-          </div>
-          <div style="margin-top:14px;">
-            <strong>📜 5 lần XP gần nhất</strong>
-            <div id="xpLogList" class="small-muted" style="margin-top:6px;">Chưa có log XP.</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: BẢO TÀNG -->
-    <section class="tab-panel" id="tab-collection">
-      <div class="glass-card" style="padding:14px;margin-bottom:12px;">
-        <div class="wing-bar">
-          <button type="button" class="tab-btn active" data-wing="all" onclick="setMuseumWing('all')">Tất cả</button>
-          <button type="button" class="tab-btn" data-wing="bio" onclick="setMuseumWing('bio')">🌿 Sinh Vật</button>
-          <button type="button" class="tab-btn" data-wing="hunt" onclick="setMuseumWing('hunt')">🔎 Truy Tìm</button>
-          <button type="button" class="tab-btn" data-wing="life" onclick="setMuseumWing('life')">🧭 Đời Sống</button>
-          <button type="button" class="tab-btn" data-wing="sky" onclick="setMuseumWing('sky')">☁️ Trời &amp; Ghi Chép</button>
-        </div>
-        <div class="grid-3" style="margin-bottom:10px;">
-          <input id="museumSearch" class="input" placeholder="Tìm tên, địa điểm, ghi chú..." oninput="renderMuseum()" />
-          <select id="colGroupBy" class="select" onchange="renderMuseum()">
-            <option value="none">Không gom nhóm</option>
-            <option value="location">Gom theo Địa điểm</option>
-            <option value="month">Gom theo Tháng</option>
+      <div class="card">
+        <h3 class="title" style="font-size:1.05rem; margin-bottom:8px;">🧾 Kết quả nhận diện</h3>
+        <div class="field"><label for="resTitle">Tên gọi</label><input id="resTitle" class="input" /></div>
+        <div class="field"><label for="resCat">Danh mục</label><input id="resCat" class="input" value="Đời sống" /></div>
+        <div class="field"><label for="resRarity">Độ hiếm</label>
+          <select id="resRarity" class="select">
+            <option>Common</option><option>Uncommon</option><option>Rare</option><option>Epic</option><option>Legendary</option>
           </select>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <label class="cellmap-toggle"><input type="checkbox" id="chkPinnedOnly" onchange="renderMuseum()" /> ⭐ Ghim</label>
-            <label class="cellmap-toggle"><input type="checkbox" id="chkGhostSlots" onchange="renderMuseum()" /> Dex mờ</label>
-            <label class="cellmap-toggle"><input type="checkbox" id="chkIncludeSim" onchange="renderMuseum()" /> ⚗️ Kèm Giả lập</label>
-          </div>
         </div>
-        <div class="flex-between" style="flex-wrap:wrap;gap:8px;">
-          <span class="small-muted" id="museumCountLabel">0 thẻ hiển thị</span>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="btn btn-soft btn-sm" onclick="mergeSimilarWingsSnapshot()">🧹 Gộp trùng (có Undo)</button>
-            <button type="button" class="btn btn-sm" id="btnUndoMerge" onclick="undoMergeSnapshot()" disabled>↩️ Khôi phục gộp</button>
-          </div>
-        </div>
-      </div>
-      <div id="museumContainer"></div>
-    </section>
-
-    <!-- TAB 3: GIẢ KIM -->
-    <section class="tab-panel" id="tab-alchemy" aria-label="Giả Kim Thuật">
-      <div class="alchemy-grid">
-        <div class="glass-card alchemy-panel">
-          <div class="flex-between" style="margin-bottom:8px;">
-            <strong>🌿 Nguyên liệu thật</strong>
-            <span class="badge-count" id="alchemyPoolCount">0</span>
-          </div>
-          <input id="alchemySearch" class="input" placeholder="Tìm thẻ đã chụp..." oninput="renderAlchemySourcePool()" style="margin-bottom:8px;" />
-          <div class="alchemy-pool" id="alchemySourcePool"></div>
-        </div>
-
-        <div class="glass-card alchemy-cauldron">
-          <div class="alchemy-badge">⚗️ Giả lập · Tách biệt Bảo tàng thật</div>
-          <div class="alchemy-slots">
-            <button type="button" class="alchemy-slot" id="alchemySlot0" onclick="clearAlchemySlot(0)">+ Ô 1</button>
-            <span class="alchemy-plus">+</span>
-            <button type="button" class="alchemy-slot" id="alchemySlot1" onclick="clearAlchemySlot(1)">+ Ô 2</button>
-            <span class="alchemy-plus">+</span>
-            <button type="button" class="alchemy-slot optional" id="alchemySlot2" onclick="clearAlchemySlot(2)">+ Ô 3 (tuỳ chọn)</button>
-          </div>
-          <div class="alchemy-actions">
-            <button type="button" class="btn btn-royal" id="btnSynthesize" onclick="synthesizeAlchemy()">⚗️ Hợp thành</button>
-            <button type="button" class="btn btn-soft" onclick="clearAlchemySlots()">🧹 Xóa vạc</button>
-          </div>
-          <div class="alchemy-status small-muted" id="alchemyStatus">Chọn 2–3 thẻ từ Bảo tàng để thử công thức (nhớ công thức cũ miễn phí).</div>
-          <div class="alchemy-result" id="alchemyResultBox" style="margin-top:10px;"></div>
-        </div>
-
-        <div class="glass-card alchemy-panel">
-          <div class="flex-between" style="margin-bottom:8px;">
-            <strong>🧪 Tủ ⚗️ Giả lập</strong>
-            <span class="badge-count" id="alchemyShelfCount">0</span>
-          </div>
-          <div class="alchemy-shelf" id="alchemyShelfGrid"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: MAP TẾ BÀO -->
-    <section class="tab-panel" id="tab-cellmap" aria-label="Map Tế Bào Tiến Hóa">
-      <div class="glass-card cellmap-shell">
-        <div class="cellmap-toolbar">
-          <div class="cellmap-legend">
-            <span><i class="dot real"></i> Ảnh thật</span>
-            <span><i class="dot sim"></i> ⚗️ Giả lập</span>
-            <span><i class="dot ghost"></i> Ghost Cell (chờ nở)</span>
-          </div>
-          <div class="cellmap-controls">
-            <label class="cellmap-toggle">
-              <input type="checkbox" id="cellShowGhost" checked onchange="renderCellMap()" />
-              <span>Hiện Ghost</span>
-            </label>
-            <button type="button" class="btn btn-soft btn-sm" onclick="zoomCellMap(1.2)">＋</button>
-            <button type="button" class="btn btn-soft btn-sm" onclick="zoomCellMap(0.82)">－</button>
-            <button type="button" class="btn btn-soft btn-sm" onclick="resetCellMapView()">🎯 Căn giữa</button>
-          </div>
-        </div>
-        <div class="cellmap-stage" id="cellMapStage">
-          <canvas id="cellMapCanvas"></canvas>
-          <div class="cellmap-hud" id="cellMapHud">0 tế bào · 100%</div>
-          <div class="cellmap-inspector" id="cellInspector" hidden></div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- MODAL TÚI LOOT -->
-  <div class="modal-backdrop" id="lootModal" data-modal="1">
-    <div class="modal">
-      <div class="flex-between" style="margin-bottom:10px;">
-        <strong>🎒 Túi Loot 16-bit</strong>
-        <button type="button" class="btn btn-sm" onclick="closeModal('lootModal')">✕</button>
-      </div>
-      <div class="flex-between" style="margin-bottom:10px; gap:8px;">
-        <span class="small-muted" id="lootDefaultHint">Mặc định theo cấp: 🌱 Mầm Xanh Mini</span>
-        <button type="button" class="btn btn-soft btn-sm" id="btnUnequipLoot" onclick="unequipLootAvatar()">↩️ Tháo về mặc định</button>
-      </div>
-      <div class="loot-grid" id="lootModalGrid"></div>
-    </div>
-  </div>
-
-  <!-- MODAL CHÚC MỪNG (BẢO VỆ ESC) -->
-  <div class="modal-backdrop celeb-modal" id="celebrateModal" data-modal="1" data-protected="1">
-    <div class="modal" style="text-align:center;">
-      <div class="pill gold" id="celebBadge" style="display:inline-block;">✨ PHẦN THƯỞNG</div>
-      <div id="celebSprite" style="font-size:3rem;margin:10px 0;">👾</div>
-      <h2 id="celebTitle" style="margin:0 0 6px;">Nhận thưởng!</h2>
-      <p id="celebDesc" class="small-muted" style="margin:0 0 14px;"></p>
-      <button type="button" class="btn btn-royal" style="width:100%;" id="btnCelebConfirm" onclick="confirmCelebrationModal()">✨ Nhận &amp; Tiếp tục</button>
-    </div>
-  </div>
-
-  <!-- MODAL VÒNG QUAY -->
-  <div class="modal-backdrop" id="wheelModal" data-modal="1">
-    <div class="modal" style="text-align:center;">
-      <div class="flex-between" style="margin-bottom:10px;">
-        <strong>🎡 Vòng Quay Pixel &amp; Buff</strong>
-        <button type="button" class="btn btn-sm" onclick="closeModal('wheelModal')">✕</button>
-      </div>
-      <p class="small-muted">Có thể quay thưởng Buff XP x1.5 lần kế tiếp hoặc vật phẩm Pixel mới.</p>
-      <div id="wheelOutcome" style="font-size:1.1rem;font-weight:800;margin:14px 0;">Sẵn sàng quay</div>
-      <button type="button" class="btn btn-royal" onclick="spinRewardWheel()">🎲 Quay ngay</button>
-    </div>
-  </div>
-
-  <!-- MODAL CHI TIẾT & BEFORE/AFTER -->
-  <div class="modal-backdrop" id="detailModal" data-modal="1">
-    <div class="modal" id="detailModalBody"></div>
-  </div>
-
-  <!-- MODAL CHỌN CHẾ ĐỘ NHẬP JSON -->
-  <div class="modal-backdrop" id="importModeModal" data-modal="1">
-    <div class="modal" style="max-width:460px;">
-      <div class="flex-between" style="margin-bottom:10px;">
-        <strong>📥 Chọn chế độ nhập JSON</strong>
-        <button type="button" class="btn btn-sm" onclick="closeModal('importModeModal')">✕</button>
-      </div>
-      <p class="small-muted" style="margin:0 0 12px;">Chọn cách áp dụng bản sao lưu trước khi mở file JSON:</p>
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        <button type="button" class="btn btn-soft" onclick="startJsonImportWithMode('merge')">
-          🧩 Gộp chống trùng — giữ thẻ hiện tại, cập nhật ID/công thức trùng
-        </button>
-        <button type="button" class="btn btn-royal" onclick="startJsonImportWithMode('replace')">
-          🧹 Thay thế sạch — xóa kho cũ rồi nạp đúng dữ liệu trong file
-        </button>
+        <div class="field"><label for="resNote">Ghi chú</label><textarea id="resNote" class="textarea" rows="2"></textarea></div>
+        <button type="button" class="btn btn-emerald" style="width:100%;" onclick="saveEntry({ manual: true })">💾 Lưu thẻ hiện tại</button>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- MODAL XEM TRƯỚC FILE JSON -->
-  <div class="modal-backdrop" id="importPreviewModal" data-modal="1">
-    <div class="modal" style="max-width:480px;">
-      <div class="flex-between" style="margin-bottom:10px;">
-        <strong>🔎 Xem trước file JSON</strong>
-        <button type="button" class="btn btn-sm" onclick="cancelJsonImportPreview()">✕</button>
+  <!-- TAB 2: BẢO TÀNG -->
+  <section id="tab-museum" class="tab">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h3 class="title" style="font-size:1.05rem;">🏛️ Bộ sưu tập (<span id="entryCount">0</span> thẻ)</h3>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-soft" onclick="retryPendingAi()">🔄 Thử lại AI cho thẻ nháp</button>
+          <span class="sub">Chạm vào thẻ để xem — ✕, Đóng hoặc Esc</span>
+        </div>
       </div>
-      <div class="small-muted" id="importPreviewFile" style="margin-bottom:10px;"></div>
-      <div class="grid-3" style="margin-bottom:12px;">
-        <div class="meter-box"><div class="small-muted">📷 Ảnh thật</div><strong id="prevRealCount">0</strong></div>
-        <div class="meter-box"><div class="small-muted">⚗️ Giả lập</div><strong id="prevSimCount">0</strong></div>
-        <div class="meter-box"><div class="small-muted">⚡ XP file</div><strong id="prevXpVal">0</strong></div>
+      <div class="grid" id="museumGrid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: AI & ĐĂNG NHẬP GOOGLE -->
+  <section id="tab-auth" class="tab">
+    <div class="row">
+      <div class="card">
+        <h3 class="title" style="font-size:1.05rem; margin-bottom:8px;">🤖 Gemini AI (Tùy chọn — lưu 1 lần)</h3>
+        <div class="field"><label for="apiKeyInput">API Key (hoặc để trống để lưu nháp cục bộ)</label><input id="apiKeyInput" type="password" class="input" placeholder="AIzaSy..." /></div>
+        <div class="field"><label for="modelInput">Model / Endpoint Proxy</label><input id="modelInput" class="input" value="gemini-2.5-flash-lite" /></div>
+        <div class="field"><label for="proxyUrlInput">Proxy URL (tùy chọn — bỏ qua dán key trên thiết bị khác)</label><input id="proxyUrlInput" class="input" placeholder="https://your-worker.example.com/analyze" /></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-royal" onclick="saveAiConfig()">💾 Lưu cấu hình AI</button>
+          <button type="button" class="btn btn-danger" onclick="clearAiConfig()">🗑️ Xóa key</button>
+        </div>
       </div>
-      <div class="small-muted" id="importPreviewMetaNote" style="margin-bottom:8px;"></div>
-      <div class="small-muted" id="importSchemaWarning" style="margin-bottom:12px;color:#fde68a;"></div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
-        <label class="cellmap-toggle" style="border-radius:12px;padding:8px 10px;">
-          <input type="radio" name="importModeChoice" value="merge" checked onchange="syncImportModePreview()" />
-          <span>🧩 Gộp chống trùng (ưu tiên giữ kho hiện tại, khử trùng ID/công thức)</span>
-        </label>
-        <label class="cellmap-toggle" style="border-radius:12px;padding:8px 10px;">
-          <input type="radio" name="importModeChoice" value="replace" onchange="syncImportModePreview()" />
-          <span>🧹 Thay thế sạch (xóa toàn bộ kho cũ rồi nạp đúng file)</span>
-        </label>
-      </div>
-      <div class="flex-between" style="gap:8px;">
-        <button type="button" class="btn btn-sm" onclick="cancelJsonImportPreview()">Hủy</button>
-        <button type="button" class="btn btn-royal" id="btnConfirmJsonImport" onclick="confirmJsonImportPreview()">📥 Xác nhận nhập</button>
+
+      <div class="card">
+        <h3 class="title" style="font-size:1.05rem; margin-bottom:8px;">☁️ Đăng nhập Google & Đồng bộ Cloud</h3>
+        <div class="field"><label for="fbConfigInput">Firebase Web Config JSON</label><textarea id="fbConfigInput" class="textarea" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-soft" onclick="saveFbConfig()">💾 Lưu Config</button>
+          <button type="button" class="btn btn-royal" id="btnGoogleLogin" onclick="googleSignIn()">🔐 Đăng nhập Google</button>
+          <button type="button" class="btn btn-emerald" id="btnCloudPush" onclick="cloudPush()" style="display:none;">⬆️ Đẩy Cloud</button>
+          <button type="button" class="btn btn-gold" id="btnCloudPull" onclick="cloudPull()" style="display:none;">⬇️ Kéo Cloud</button>
+          <button type="button" class="btn btn-danger" id="btnGoogleLogout" onclick="googleSignOut()" style="display:none;">🚪 Đăng xuất</button>
+        </div>
+        <div class="sub" id="cloudMsg" style="margin-top:8px;">Chưa đăng nhập Google.</div>
       </div>
     </div>
+  </section>
+</div>
+
+<div class="dock">
+  <button type="button" class="active" data-tab="scan" onclick="switchTab('scan')">📸 Quét AI</button>
+  <button type="button" data-tab="museum" onclick="switchTab('museum')">🏛️ Bảo tàng</button>
+  <button type="button" data-tab="auth" onclick="switchTab('auth')">🔐 AI & Google</button>
+</div>
+
+<div class="modal-backdrop" id="detailModal" onclick="if(event.target===this) closeDetail()">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <strong id="detailTitle">Chi tiết</strong>
+      <button type="button" class="modal-x" aria-label="Đóng" onclick="closeDetail()">✕</button>
+    </div>
+    <div id="detailBody"></div>
+    <div style="margin-top:14px; text-align:right;">
+      <button type="button" class="btn btn-soft" onclick="closeDetail()">Đóng khung</button>
+    </div>
   </div>
+</div>
 
-  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+<script>
+const DB_NAME = 'FieldQuestRPG_v3_DB';
+const DB_VER = 2;
+let db = null, currentPhoto = null, entries = [];
+let fbAuth = null, fbDb = null, fbUser = null, fbLoaded = false;
+let scanSeq = 0, activeBatchId = null, isSavingBatch = false, cloudSyncTimer = null;
+const pendingCloudIds = new Set();
 
-  <script>
-    const DB_NAME = 'FieldQuestRPG_DB';
-    const DB_VERSION = 2;
-    const EXPECTED_BACKUP_SCHEMA_VERSION = 2;
-    const RECOMMENDED_META_FIELDS = ['xp', 'avatar', 'avatarName', 'pixelDrops', 'companionFeed', 'alchemyDailyXp'];
-    const ESC_MANAGER_KEY = '__fieldQuestEscHandler';
+function toast(m) {
+  const b = document.getElementById('toastBox');
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = m;
+  b.appendChild(d); setTimeout(() => d.remove(), 3200);
+}
+function setPipelineStatus(text) {
+  const el = document.getElementById('pipelineStatus');
+  if (el) el.textContent = text;
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'day';
+  document.documentElement.setAttribute('data-theme', cur === 'day' ? 'night' : 'day');
+}
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.getElementById('tab-' + t)?.classList.add('active');
+  document.querySelectorAll('.dock button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+}
+function closeDetail() { document.getElementById('detailModal').classList.remove('open'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
 
-    const LOOT_ITEMS = [
-      { name: 'Mầm Xanh Mini', sprite: '🌱', reqXp: 0, desc: 'Khởi đầu hành trình thực địa.' },
-      { name: 'Kính Lúp Đồng', sprite: '🔍', reqXp: 60, desc: 'Soi rõ chi tiết vật phẩm quanh nhà.' },
-      { name: 'La Bàn Xanh', sprite: '🧭', reqXp: 150, desc: 'Định hướng cụm địa điểm gọn gàng.' },
-      { name: 'Đèn Lồng Vàng', sprite: '🏮', reqXp: 300, desc: 'Sáng rõ cả khi chụp buổi tối.' }
-    ];
-    const PIXEL_POOL = [
-      { name: 'Bọ Rùa Tinh Thể', sprite: '🐞', desc: 'Linh thú mini từ vòng quay.' },
-      { name: 'Nấm Phát Sáng', sprite: '🍄', desc: 'Mở khóa qua vòng quay.' },
-      { name: 'Cú Mèo 16-bit', sprite: '🦉', desc: 'Bạn đồng hành đêm thực địa.' }
-    ];
-    const EQUIPPED_PERKS = [
-      { id: 'magnifier', label: 'Kính Lúp Đồng', match: /(kính lúp|truy tìm|soi|lens|🔍)/i, questBias: 'object_hunt', defaultGroupBy: 'none', lowLightBonusRate: 0 },
-      { id: 'compass', label: 'La Bàn Xanh', match: /(la bàn|bản đồ|khám phá|compass|🧭)/i, questBias: null, defaultGroupBy: 'location', lowLightBonusRate: 0 },
-      { id: 'lantern', label: 'Đèn Lồng Vàng', match: /(đèn lồng|đèn|ngọn lửa|lantern|🏮)/i, questBias: null, defaultGroupBy: 'none', lowLightBonusRate: 0.1 }
-    ];
-    const DEFAULT_COMPANION_FEED = { bio: 0, hunt: 0, life: 0 };
-    const ALCHEMY_DAILY_XP_CAP = 5;
-    const ALCHEMY_RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
-
-    let db = null;
-    let mergeSnapshot = null;
-    let pendingScanImageData = '';
-    let lastLootEscHintAt = 0;
-    let __cellGraphCache = { nodes: [], edges: [], hubs: [] };
-    let __cellDrag = null;
-    let __cellMapBound = false;
-    let __lootGridDelegated = false;
-    let audioCtx = null;
-    let pendingJsonImportMode = 'merge';
-    let pendingJsonImportPayload = null;
-
-    const state = {
-      entries: [],
-      alchemyItems: [],
-      alchemySlots: [null, null, null],
-      activeWing: 'all',
-      pendingCelebOpenLoot: false,
-      pendingCelebLootName: '',
-      activeLootHighlightName: '',
-      cellView: { panX: 0, panY: 0, scale: 1, selectedId: null },
-      meta: {
-        schemaVersion: EXPECTED_BACKUP_SCHEMA_VERSION,
-        xp: 0,
-        avatar: '🌱',
-        avatarName: '',
-        nextXpBuff: null,
-        xpLogs: [],
-        pixelDrops: [],
-        companionFeed: {},
-        alchemyDailyXp: { date: '', count: 0 },
-        liteFx: false,
-        soundFx: true
-      }
+function openDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => {
+      const idb = e.target.result;
+      ['entries','quests','meta','categories','videos'].forEach(s => { if (!idb.objectStoreNames.contains(s)) idb.createObjectStore(s, { keyPath: 'id' }); });
     };
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+function idbGetAll(store) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly').objectStore(store).getAll();
+    tx.onsuccess = () => res(tx.result || []); tx.onerror = () => rej(tx.error);
+  });
+}
+function idbPut(store, val) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite').objectStore(store).put(val);
+    tx.onsuccess = () => res(); tx.onerror = () => rej(tx.error);
+  });
+}
 
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
-
-    function playSfx(freq = 580, duration = 0.08) {
-      if (!state.meta.soundFx || state.meta.liteFx) return;
-      try {
-        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.frequency.value = freq;
-        gain.gain.value = 0.04;
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (_) {}
-    }
-
-    function readFileAsDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function openIDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, DB_VERSION);
-        req.onupgradeneeded = (ev) => {
-          const d = ev.target.result;
-          if (!d.objectStoreNames.contains('entries')) d.createObjectStore('entries', { keyPath: 'id' });
-          if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    function idbPut(storeName, value) {
-      if (!db) return Promise.resolve();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, 'readwrite');
-        tx.objectStore(storeName).put(value);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    function idbGetAll(storeName) {
-      if (!db) return Promise.resolve([]);
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, 'readonly');
-        const req = tx.objectStore(storeName).getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    function clearStore(storeName) {
-      if (!db) return Promise.resolve();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, 'readwrite');
-        const req = tx.objectStore(storeName).clear();
-        req.onsuccess = () => resolve();
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    function normalizeMetaCompanions(meta = {}) {
-      const rawMap = meta.companionFeed && typeof meta.companionFeed === 'object' ? meta.companionFeed : {};
-      const normalizedMap = {};
-      for (const [key, val] of Object.entries(rawMap)) {
-        normalizedMap[key] = {
-          bio: Math.max(0, Math.min(100, Number(val?.bio) || 0)),
-          hunt: Math.max(0, Math.min(100, Number(val?.hunt) || 0)),
-          life: Math.max(0, Math.min(100, Number(val?.life) || 0)),
-          fedEntryIds: Array.isArray(val?.fedEntryIds) ? val.fedEntryIds.slice(-100) : []
-        };
-      }
-      return {
-        ...state.meta,
-        ...meta,
-        schemaVersion: EXPECTED_BACKUP_SCHEMA_VERSION,
-        xp: Math.max(0, Number(meta.xp) || 0),
-        avatar: meta.avatar || '🌱',
-        avatarName: typeof meta.avatarName === 'string' ? meta.avatarName : '',
-        xpLogs: Array.isArray(meta.xpLogs) ? meta.xpLogs.slice(-20) : [],
-        pixelDrops: Array.isArray(meta.pixelDrops) ? meta.pixelDrops : [],
-        alchemyDailyXp: meta.alchemyDailyXp && typeof meta.alchemyDailyXp === 'object' ? meta.alchemyDailyXp : { date: '', count: 0 },
-        companionFeed: normalizedMap
+function compressImageToDataUrl(file, maxDim = 768, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(r.error);
+    r.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Không đọc được ảnh'));
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        const s = Math.min(1, maxDim / Math.max(img.width, img.height));
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', quality));
       };
-    }
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
 
-    async function persistMeta() {
-      state.meta = normalizeMetaCompanions(state.meta);
-      await idbPut('meta', { key: 'profile', ...state.meta });
-    }
+function saveAutoMode() {
+  const checked = document.getElementById('autoScanSaveToggle')?.checked ?? true;
+  localStorage.setItem('fq_auto_scan_save', checked ? '1' : '0');
+}
 
-    function resolveEquippedPerk(avatarName = '', avatarSprite = '') {
-      const key = `${avatarName || ''} ${avatarSprite || ''}`.trim();
-      return EQUIPPED_PERKS.find(p => p.match.test(key)) || {
-        id: 'none', label: 'Mặc định theo cấp', questBias: null, defaultGroupBy: 'none', lowLightBonusRate: 0
-      };
-    }
+async function onPhotoPick(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const seq = ++scanSeq;
+  activeBatchId = 'e_' + Date.now() + '_' + seq;
+  isSavingBatch = false;
 
-    function getCompanionKey(meta = state.meta) {
-      return ((meta?.avatarName || '').trim().toLowerCase()) || ((meta?.avatar || '').trim()) || 'default_companion';
-    }
+  setPipelineStatus('⏳ Đang nén ảnh...');
+  const dataUrl = await compressImageToDataUrl(file, 768, 0.8);
+  if (seq !== scanSeq) return;
 
-    function getCompanionStage(feed = DEFAULT_COMPANION_FEED) {
-      const total = (feed.bio || 0) + (feed.hunt || 0) + (feed.life || 0);
-      if (total >= 200) return { tier: 'ascended', label: 'Ascended' };
-      if (total >= 90) return { tier: 'bonded', label: 'Bonded' };
-      return { tier: 'hatch', label: 'Dormant' };
-    }
+  currentPhoto = { dataUrl, base64: dataUrl.split(',')[1] };
+  const pv = document.getElementById('previewImg');
+  pv.src = dataUrl; pv.style.display = 'inline-block';
 
-    async function feedCompanionForEntry(entry, wingId = 'life', gain = 15) {
-      if (!entry?.id) return null;
-      state.meta = normalizeMetaCompanions(state.meta);
-      const key = getCompanionKey(state.meta);
-      const cur = state.meta.companionFeed[key] || { ...DEFAULT_COMPANION_FEED, fedEntryIds: [] };
-      if (cur.fedEntryIds.includes(entry.id)) return cur;
-      const axis = wingId === 'bio' ? 'bio' : (wingId === 'hunt' ? 'hunt' : 'life');
-      state.meta.companionFeed[key] = {
-        ...cur,
-        [axis]: Math.min(100, (cur[axis] || 0) + gain),
-        fedEntryIds: [...cur.fedEntryIds, entry.id].slice(-100)
-      };
-      await persistMeta();
-      return state.meta.companionFeed[key];
-    }
+  const autoMode = document.getElementById('autoScanSaveToggle')?.checked ?? true;
+  if (!autoMode) {
+    document.getElementById('btnRunAi').disabled = false;
+    setPipelineStatus('Đã nạp ảnh. Bấm "Phân tích AI thủ công" hoặc lưu trực tiếp.');
+    return;
+  }
 
-    function getDefaultLootByXp(xp = 0) {
-      const safe = Math.max(0, Number(xp) || 0);
-      const unlocked = LOOT_ITEMS.filter(it => safe >= it.reqXp);
-      return unlocked[unlocked.length - 1] || LOOT_ITEMS[0];
-    }
+  setPipelineStatus('✨ Đang kiểm tra AI / lưu nháp tự động...');
+  const aiResult = await runAiAnalysis({ silent: true, seq });
+  if (seq !== scanSeq) return;
 
-    function syncLootDefaultBar() {
-      const defItem = getDefaultLootByXp(state.meta.xp || 0);
-      const hintEl = document.getElementById('lootDefaultHint');
-      const btnEl = document.getElementById('btnUnequipLoot');
-      if (hintEl) hintEl.textContent = `Mặc định theo cấp: ${defItem.sprite} ${defItem.name}`;
-      const hasCustom = Boolean(
-        (state.meta.avatarName && state.meta.avatarName.trim()) ||
-        (state.meta.avatar && state.meta.avatar !== defItem.sprite)
-      );
-      if (btnEl) { btnEl.disabled = !hasCustom; btnEl.hidden = !hasCustom; }
-    }
+  if (aiResult) {
+    await saveEntry({ batchId: activeBatchId, override: { ...aiResult, needsAiRetry: false } });
+    setPipelineStatus(`✅ Đã tự phân tích & tự lưu: ${aiResult.title}`);
+  } else {
+    const draftTitle = file.name.replace(/\.[^.]+$/, '') || 'Mẫu nháp';
+    await saveEntry({
+      batchId: activeBatchId,
+      override: {
+        title: draftTitle,
+        category: document.getElementById('resCat').value || 'Đời sống',
+        rarity: 'Common',
+        note: 'Lưu nháp cục bộ (chưa cấu hình AI/Proxy hoặc đang offline).',
+        needsAiRetry: true
+      }
+    });
+    setPipelineStatus('💾 Đã lưu nháp cục bộ (không chặn thao tác).');
+  }
+  ev.target.value = '';
+}
 
-    function bindLootGridDelegation() {
-      const grid = document.getElementById('lootModalGrid');
-      if (!grid || __lootGridDelegated) return;
-      __lootGridDelegated = true;
-      grid.addEventListener('click', (ev) => {
-        const card = ev.target.closest('.loot-card.unlocked');
-        if (!card || !grid.contains(card)) return;
-        const sprite = card.dataset.lootSprite || '';
-        const name = card.dataset.lootName || '';
-        if (sprite || name) equipLootAvatar(sprite, name);
+async function runAiAnalysis(opts = {}) {
+  const proxyUrl = (localStorage.getItem('fq_proxy_url') || '').trim();
+  const key = (localStorage.getItem('fq_api_key') || '').trim();
+  const model = (localStorage.getItem('fq_model') || 'gemini-2.5-flash-lite').trim();
+  const seq = opts.seq ?? scanSeq;
+  if (!currentPhoto) return null;
+  if (!proxyUrl && !key) {
+    if (!opts.silent) { toast('Chưa có API Key/Proxy — lưu nháp cục bộ vẫn hoạt động bình thường.'); }
+    return null;
+  }
+
+  const btn = document.getElementById('btnRunAi');
+  btn.disabled = true; btn.textContent = '⏳ Đang phân tích...';
+  try {
+    const prompt = 'Nhận diện ảnh này bằng tiếng Việt, trả JSON gồm {"title":"","category":"","rarity":"Common|Uncommon|Rare|Epic|Legendary","note":""}. Gợi ý: ' + (document.getElementById('scanHint').value || '');
+    let parsed = null;
+    if (proxyUrl) {
+      const res = await fetch(proxyUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, prompt, imageBase64: currentPhoto.base64, mimeType: 'image/jpeg' })
       });
-    }
-
-    function openLootModal(highlightName = '') {
-      bindLootGridDelegation();
-      const xp = state.meta.xp || 0;
-      const targetName = (highlightName || '').trim().toLowerCase();
-      const activeAvatar = (state.meta.avatar || '').trim();
-      const activeAvatarName = (state.meta.avatarName || '').trim().toLowerCase();
-      const drops = Array.isArray(state.meta.pixelDrops) ? state.meta.pixelDrops : [];
-
-      state.activeLootHighlightName = targetName;
-      syncLootDefaultBar();
-
-      const renderLootCard = (item, subtext, unlocked) => {
-        const nameLower = (item.name || '').trim().toLowerCase();
-        const isEquipped = unlocked && (activeAvatarName ? nameLower === activeAvatarName : Boolean(activeAvatar && item.sprite === activeAvatar));
-        const isNew = Boolean(targetName && nameLower === targetName && !isEquipped);
-        return `<div class="loot-card ${unlocked ? 'unlocked' : 'locked'} ${isEquipped ? 'equipped' : ''} ${isNew ? 'just-dropped' : ''}" data-loot-name="${escapeHtml(item.name)}" data-loot-sprite="${escapeHtml(item.sprite)}" data-loot-default-sub="${escapeHtml(subtext)}">
-          ${isEquipped ? '<span class="loot-equipped-badge">✓ Đang đeo</span>' : ''}
-          ${isNew ? '<span class="loot-new-badge">NEW!</span>' : ''}
-          <div class="loot-sprite">${escapeHtml(item.sprite)}</div>
-          <div class="loot-name">${escapeHtml(item.name)}</div>
-          <div class="loot-req">${isEquipped ? 'Đang làm avatar' : escapeHtml(subtext)}</div>
-        </div>`;
-      };
-
-      const grid = document.getElementById('lootModalGrid');
-      grid.innerHTML = [
-        ...LOOT_ITEMS.map(it => renderLootCard(it, xp >= it.reqXp ? 'Bấm để đeo' : `Cần ${it.reqXp} XP`, xp >= it.reqXp)),
-        ...drops.map(p => renderLootCard(p, 'Vòng quay · Bấm để đeo', true))
-      ].join('');
-      document.getElementById('lootModal').classList.add('open');
-
-      if (targetName) {
-        const el = [...grid.querySelectorAll('.loot-card')].find(c => (c.dataset.lootName || '').toLowerCase() === targetName);
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    }
-
-    async function equipLootAvatar(sprite, name) {
-      const cleanName = (name || '').trim();
-      state.meta.avatar = sprite;
-      state.meta.avatarName = cleanName;
-      await persistMeta();
-      if (cleanName.toLowerCase() === (state.activeLootHighlightName || '')) state.activeLootHighlightName = '';
-      syncLootDefaultBar();
-      renderCharacterProfile();
-      closeModal('lootModal');
-      playSfx(720);
-      toast(`Đã đổi avatar thành ${sprite} ${cleanName}`, '🎒');
-    }
-
-    async function unequipLootAvatar() {
-      const defItem = getDefaultLootByXp(state.meta.xp || 0);
-      state.meta.avatar = defItem.sprite;
-      delete state.meta.avatarName;
-      state.activeLootHighlightName = '';
-      await persistMeta();
-      renderCharacterProfile();
-      openLootModal('');
-      toast(`Đã tháo avatar về mặc định: ${defItem.sprite} ${defItem.name}`, '↩️');
-    }
-
-    function triggerCelebration({ badge = '✨ THƯỞNG', sprite = '👾', title = 'Nhận thưởng!', desc = '', openLootAfter = false, rewardName = '' }) {
-      state.pendingCelebOpenLoot = Boolean(openLootAfter);
-      state.pendingCelebLootName = openLootAfter ? (rewardName || title || '') : '';
-      const modalEl = document.getElementById('celebrateModal');
-      modalEl.dataset.openLootAfter = state.pendingCelebOpenLoot ? '1' : '0';
-      document.getElementById('celebBadge').textContent = badge;
-      document.getElementById('celebSprite').textContent = sprite;
-      document.getElementById('celebTitle').textContent = title;
-      document.getElementById('celebDesc').textContent = desc;
-      modalEl.classList.add('open');
-      playSfx(880, 0.14);
-    }
-
-    function confirmCelebrationModal() {
-      const modalEl = document.getElementById('celebrateModal');
-      const shouldOpenLoot = Boolean(state.pendingCelebOpenLoot || modalEl?.dataset?.openLootAfter === '1');
-      const highlightName = state.pendingCelebLootName || '';
-      state.pendingCelebOpenLoot = false;
-      state.pendingCelebLootName = '';
-      if (modalEl) modalEl.dataset.openLootAfter = '0';
-      closeModal('celebrateModal');
-      if (shouldOpenLoot) setTimeout(() => openLootModal(highlightName), 180);
-    }
-
-    function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
-    function openWheelModal() { document.getElementById('wheelModal').classList.add('open'); }
-    function isLootCelebrationModal(el) { return el?.id === 'celebrateModal' || el?.dataset?.protected === '1'; }
-
-    function pulseProtectedModal(modalEl) {
-      const card = modalEl?.querySelector('.modal');
-      if (!card) return;
-      card.classList.remove('esc-lock-pulse');
-      void card.offsetWidth;
-      card.classList.add('esc-lock-pulse');
-      clearTimeout(card.__escPulseTimer);
-      card.__escPulseTimer = setTimeout(() => card.classList.remove('esc-lock-pulse'), 460);
-      const now = Date.now();
-      if (now - lastLootEscHintAt > 2200) {
-        lastLootEscHintAt = now;
-        toast('Bấm “Nhận & Tiếp tục” để chốt phần thưởng Loot.', '🛡️');
-      }
-    }
-
-    function toast(message, icon = '✨', undoFn = null, durationMs = 4500) {
-      const stack = document.getElementById('toastStack');
-      const card = document.createElement('div');
-      card.className = 'toast-card';
-      card.dataset.undoToast = undoFn ? '1' : '0';
-      card.innerHTML = `
-        <div class="flex-between" style="gap:8px;">
-          <span style="font-size:0.82rem;font-weight:700;">${escapeHtml(icon)} ${escapeHtml(message)}</span>
-          <div style="display:flex;gap:6px;align-items:center;">
-            ${undoFn ? '<button type="button" class="btn btn-sm btn-soft" data-undo>Hoàn tác</button>' : ''}
-            <span class="small-muted" data-sec>${Math.ceil(durationMs / 1000)}s</span>
-            <button type="button" class="btn btn-sm" data-close>✕</button>
-          </div>
-        </div>
-        <div class="toast-bar"></div>
-      `;
-      stack.prepend(card);
-      while (stack.children.length > 5) stack.lastElementChild.remove();
-
-      let remaining = durationMs, paused = false, lastTick = performance.now();
-      const bar = card.querySelector('.toast-bar');
-      const secEl = card.querySelector('[data-sec]');
-      const cleanup = () => { clearInterval(timer); card.remove(); };
-      card.addEventListener('pointerenter', () => { paused = true; });
-      card.addEventListener('pointerleave', () => { paused = false; lastTick = performance.now(); });
-      card.querySelector('[data-close]').onclick = cleanup;
-      if (undoFn) card.querySelector('[data-undo]').onclick = () => { undoFn(); cleanup(); };
-
-      const timer = setInterval(() => {
-        const now = performance.now();
-        if (!paused) remaining -= (now - lastTick);
-        lastTick = now;
-        if (bar) bar.style.width = `${Math.max(0, (remaining / durationMs) * 100)}%`;
-        if (secEl) secEl.textContent = `${Math.max(0, Math.ceil(remaining / 1000))}s`;
-        if (remaining <= 0) cleanup();
-      }, 80);
-    }
-
-    function handleFieldQuestEscape(ev) {
-      if (ev.key !== 'Escape' || ev.isComposing || ev.defaultPrevented) return;
-      const openModals = [...document.querySelectorAll('.modal-backdrop.open')];
-      const normalModals = openModals.filter(el => !isLootCelebrationModal(el));
-      if (normalModals.length) {
-        ev.preventDefault(); ev.stopImmediatePropagation();
-        const top = normalModals[normalModals.length - 1];
-        top.classList.remove('open');
-        if (top.id === 'importPreviewModal') { pendingJsonImportPayload = null; }
-        return;
-      }
-      const protectedModal = [...openModals].reverse().find(isLootCelebrationModal);
-      if (protectedModal) {
-        ev.preventDefault(); ev.stopImmediatePropagation();
-        pulseProtectedModal(protectedModal);
-        return;
-      }
-      if (document.body.classList.contains('showcase-mode')) {
-        ev.preventDefault(); ev.stopImmediatePropagation();
-        toggleShowcaseMode();
-        return;
-      }
-      const undoToast = document.querySelector('#toastStack .toast-card[data-undo-toast="1"]');
-      if (undoToast) {
-        ev.preventDefault(); ev.stopImmediatePropagation();
-        undoToast.querySelector('[data-undo]')?.click();
-      }
-    }
-
-    function bindEscKeyManager() {
-      const prev = window[ESC_MANAGER_KEY];
-      if (typeof prev === 'function') {
-        document.removeEventListener('keydown', prev, false);
-        document.removeEventListener('keydown', prev, true);
-      }
-      window[ESC_MANAGER_KEY] = handleFieldQuestEscape;
-      document.addEventListener('keydown', handleFieldQuestEscape, true);
-    }
-    bindEscKeyManager();
-
-    async function grantManualXp(baseXp, label = 'Thưởng XP', opts = {}) {
-      const oldXp = state.meta.xp || 0;
-      const oldLv = Math.floor(oldXp / 100) + 1;
-      const prevLogs = JSON.parse(JSON.stringify(state.meta.xpLogs || []));
-      const prevBuff = state.meta.nextXpBuff ? { ...state.meta.nextXpBuff } : null;
-      let amount = baseXp;
-      const perk = resolveEquippedPerk(state.meta.avatarName, state.meta.avatar);
-      const reasons = [label];
-
-      if (state.meta.nextXpBuff?.mult) {
-        amount = Math.round(amount * state.meta.nextXpBuff.mult);
-        reasons.push(`Buff x${state.meta.nextXpBuff.mult}`);
-        state.meta.nextXpBuff = null;
-      }
-      if (opts.lowLight && perk.lowLightBonusRate > 0) {
-        const bonus = Math.max(1, Math.round(amount * perk.lowLightBonusRate));
-        amount += bonus;
-        reasons.push(`${perk.label} +${bonus}`);
-      }
-
-      const nextXp = oldXp + amount;
-      const unlockedLootCount = LOOT_ITEMS.filter(it => oldXp < it.reqXp && nextXp >= it.reqXp).length;
-      const leveledUp = (Math.floor(nextXp / 100) + 1) > oldLv;
-
-      state.meta.xp = nextXp;
-      state.meta.xpLogs = [{ id: `log_${Date.now()}`, delta: amount, note: reasons.join(' · '), at: Date.now() }, ...prevLogs].slice(0, 5);
-      await persistMeta();
-      renderCharacterProfile();
-      checkLevelAndLootRewards(oldXp, nextXp);
-
-      toast(`+${amount} XP (${reasons.join(' · ')})`, '⚡', async () => {
-        state.meta.xp = oldXp;
-        state.meta.nextXpBuff = prevBuff;
-        state.meta.xpLogs = prevLogs;
-        await persistMeta();
-        renderCharacterProfile();
-        toast((unlockedLootCount || leveledUp) ? 'Đã lùi XP & log (Loot/Level đã mở vẫn giữ lại).' : 'Đã hoàn tác XP & log gần nhất.', '↩️');
+      if (!res.ok) throw new Error('Proxy HTTP ' + res.status);
+      parsed = await res.json();
+    } else {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [
+            { text: prompt },
+            { inline_data: { mime_type: 'image/jpeg', data: currentPhoto.base64 } }
+          ]}],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
       });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const txt = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '{}';
+      parsed = JSON.parse(txt.replace(/^```json\s*/i,'').replace(/```\s*$/i,''));
     }
+    if (seq !== scanSeq) return null;
+    const out = {
+      title: parsed.title || 'Mẫu mới',
+      category: parsed.category || 'Đời sống',
+      rarity: ['Common','Uncommon','Rare','Epic','Legendary'].includes(parsed.rarity) ? parsed.rarity : 'Common',
+      note: parsed.note || ''
+    };
+    document.getElementById('resTitle').value = out.title;
+    document.getElementById('resCat').value = out.category;
+    document.getElementById('resRarity').value = out.rarity;
+    document.getElementById('resNote').value = out.note;
+    if (!opts.silent) toast('AI đã nhận diện xong.');
+    return out;
+  } catch (e) {
+    if (!opts.silent) toast('Lỗi AI: ' + e.message);
+    return null;
+  } finally {
+    btn.disabled = !currentPhoto;
+    btn.textContent = '✨ Phân tích AI thủ công';
+  }
+}
 
-    async function checkLevelAndLootRewards(oldXp, newXp) {
-      const oldLv = Math.floor(oldXp / 100) + 1;
-      const newLv = Math.floor(newXp / 100) + 1;
-      const newlyUnlocked = LOOT_ITEMS.filter(it => oldXp < it.reqXp && newXp >= it.reqXp);
-      if (newlyUnlocked.length) {
-        const item = newlyUnlocked[newlyUnlocked.length - 1];
-        state.meta.avatar = item.sprite;
-        state.meta.avatarName = item.name;
-        await persistMeta();
-        renderCharacterProfile();
-        triggerCelebration({ badge: '👾 LOOT DROP MỚI', sprite: item.sprite, title: `Nhận được: ${item.name}!`, desc: `${item.desc} Đã gắn làm avatar.`, openLootAfter: true, rewardName: item.name });
-      } else if (newLv > oldLv) {
-        triggerCelebration({ badge: '🎉 LEVEL UP', sprite: state.meta.avatar || '🌱', title: `Lên cấp Lv.${newLv}!`, desc: 'Tiếp tục đi săn nhẹ nhàng.', openLootAfter: false });
-      }
+function queueCloudPush(id) {
+  if (!fbUser || !fbDb || !id) return;
+  pendingCloudIds.add(id);
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(async () => {
+    const ids = Array.from(pendingCloudIds);
+    pendingCloudIds.clear();
+    for (const eid of ids) {
+      const item = entries.find(x => x.id === eid);
+      if (item) await fbDb.collection('users').doc(fbUser.uid).collection('entries').doc(item.id).set(item);
     }
+    toast(`☁️ Đã đồng bộ ${ids.length} thẻ mới lên Cloud.`);
+  }, 2200);
+}
 
-    async function spinRewardWheel() {
-      const out = document.getElementById('wheelOutcome');
-      if (Math.random() < 0.55) {
-        state.meta.nextXpBuff = { mult: 1.5, label: 'x1.5 XP lần sau' };
-        await persistMeta();
-        out.textContent = '⚡ Trúng Buff x1.5 XP cho lần lưu tiếp theo!';
-        renderCharacterProfile();
-        toast('Đã kích hoạt Buff x1.5 XP', '🎡');
-      } else {
-        const owned = new Set((state.meta.pixelDrops || []).map(p => p.name));
-        const candidate = PIXEL_POOL.find(p => !owned.has(p.name)) || PIXEL_POOL[Math.floor(Math.random() * PIXEL_POOL.length)];
-        if (!owned.has(candidate.name)) state.meta.pixelDrops.push(candidate);
-        state.meta.avatar = candidate.sprite;
-        state.meta.avatarName = candidate.name;
-        await persistMeta();
-        closeModal('wheelModal');
-        renderCharacterProfile();
-        triggerCelebration({ badge: '🎡 VÒNG QUAY PIXEL', sprite: candidate.sprite, title: `Trúng ${candidate.name}!`, desc: `${candidate.desc} Đã gắn làm avatar.`, openLootAfter: true, rewardName: candidate.name });
-      }
+async function saveEntry(opts = {}) {
+  const id = opts.batchId || (opts.manual ? ('e_' + Date.now()) : (activeBatchId || ('e_' + Date.now())));
+  if (!opts.manual && isSavingBatch) return;
+  isSavingBatch = true;
+  try {
+    const ov = opts.override || {};
+    const item = {
+      id,
+      createdAt: Date.now(),
+      title: (ov.title ?? document.getElementById('resTitle').value ?? 'Thẻ mới').trim(),
+      category: (ov.category ?? document.getElementById('resCat').value ?? 'Đời sống').trim(),
+      rarity: ov.rarity ?? document.getElementById('resRarity').value ?? 'Common',
+      short_note: (ov.note ?? document.getElementById('resNote').value ?? '').trim(),
+      needsAiRetry: Boolean(ov.needsAiRetry),
+      photo_thumb: currentPhoto?.dataUrl || ''
+    };
+    await idbPut('entries', item);
+    await reloadEntries();
+    queueCloudPush(item.id);
+    toast(item.needsAiRetry ? 'Đã lưu nháp cục bộ.' : `Đã lưu: ${item.title}`);
+  } finally {
+    isSavingBatch = false;
+  }
+}
+
+async function retryPendingAi() {
+  const proxyUrl = (localStorage.getItem('fq_proxy_url') || '').trim();
+  const key = (localStorage.getItem('fq_api_key') || '').trim();
+  if (!proxyUrl && !key) { toast('Chưa có API Key/Proxy — hãy cấu hình ở tab AI & Google.'); switchTab('auth'); return; }
+  const drafts = entries.filter(e => e.needsAiRetry && e.photo_thumb);
+  if (!drafts.length) { toast('Không có thẻ nháp nào cần thử lại.'); return; }
+  let done = 0;
+  for (const d of drafts) {
+    currentPhoto = { dataUrl: d.photo_thumb, base64: d.photo_thumb.split(',')[1] };
+    const res = await runAiAnalysis({ silent: true });
+    if (res) {
+      const updated = { ...d, title: res.title, category: res.category, rarity: res.rarity, short_note: res.note, needsAiRetry: false };
+      await idbPut('entries', updated);
+      queueCloudPush(updated.id);
+      done++;
     }
+  }
+  await reloadEntries();
+  toast(`Đã phân tích lại ${done}/${drafts.length} thẻ nháp.`);
+}
 
-    async function handleScanFileChange(ev) {
-      const file = ev.target.files?.[0];
-      if (!file) return;
-      pendingScanImageData = await readFileAsDataUrl(file);
-      const title = (document.getElementById('scanTitle').value || '').trim().toLowerCase();
-      const dup = title && state.entries.some(e => (e.title || '').toLowerCase() === title && Date.now() - (e.createdAt || 0) < 300000);
-      document.getElementById('scanWarning').textContent = dup ? '⚠️ Có thẻ trùng tên vừa lưu trong 5 phút qua — cân nhắc mở thẻ cũ để thêm Before/After.' : '';
+async function reloadEntries() {
+  entries = (await idbGetAll('entries')).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+  document.getElementById('entryCount').textContent = entries.length;
+  document.getElementById('museumGrid').innerHTML = entries.map(e => `
+    <div class="item-card" onclick="openDetail('${esc(e.id)}')">
+      ${e.needsAiRetry ? '<span class="badge-retry">Nháp AI</span>' : ''}
+      ${e.photo_thumb ? `<img src="${e.photo_thumb}" alt="${esc(e.title)}" />` : '<div style="font-size:2.4rem;">🌿</div>'}
+      <div style="font-weight:800; margin-top:6px;">${esc(e.title)}</div>
+      <div class="sub">${esc(e.category)} · ${esc(e.rarity || 'Common')}</div>
+    </div>
+  `).join('');
+}
+
+function openDetail(id) {
+  const e = entries.find(x => x.id === id); if (!e) return;
+  document.getElementById('detailTitle').textContent = e.title;
+  document.getElementById('detailBody').innerHTML = `
+    <div style="text-align:center;">
+      ${e.photo_thumb ? `<img src="${e.photo_thumb}" style="width:140px;height:140px;border-radius:50%;object-fit:cover;border:3px solid #d5a33b;" />` : ''}
+      <div class="sub" style="margin-top:8px;">${esc(e.category)} · ${esc(e.rarity || 'Common')}</div>
+      <p style="margin-top:10px;">${esc(e.short_note || 'Không có ghi chú.')}</p>
+    </div>`;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function exportBackupJson() {
+  const blob = new Blob([JSON.stringify({ app: 'FieldQuestRPG_v3_1_4_final', exportedAt: new Date().toISOString(), entries }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'FieldQuest_v3_1_4_Final.json'; a.click();
+}
+async function mergeBackupJson(ev) {
+  const f = ev.target.files?.[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    const ids = new Set(entries.map(e => e.id));
+    let added = 0;
+    for (const e of (data.entries || [])) { if (!ids.has(e.id)) { await idbPut('entries', e); added++; } }
+    await reloadEntries();
+    toast(`Đã gộp thêm ${added} thẻ mới.`);
+  } catch (err) { toast('Lỗi gộp JSON: ' + err.message); }
+  ev.target.value = '';
+}
+
+function saveAiConfig() {
+  localStorage.setItem('fq_api_key', document.getElementById('apiKeyInput').value.trim());
+  localStorage.setItem('fq_model', document.getElementById('modelInput').value.trim() || 'gemini-2.5-flash-lite');
+  localStorage.setItem('fq_proxy_url', document.getElementById('proxyUrlInput').value.trim());
+  updatePills(); toast('Đã lưu cấu hình AI.');
+}
+function clearAiConfig() {
+  localStorage.removeItem('fq_api_key');
+  document.getElementById('apiKeyInput').value = '';
+  updatePills(); toast('Đã xóa API Key khỏi trình duyệt.');
+}
+function updatePills() {
+  const key = (localStorage.getItem('fq_api_key') || '').trim();
+  const proxy = (localStorage.getItem('fq_proxy_url') || '').trim();
+  document.getElementById('aiStatusPill').textContent = proxy ? 'AI: Proxy' : (key ? 'AI: Sẵn sàng' : 'AI: Chế độ nháp');
+}
+function saveFbConfig() {
+  localStorage.setItem('fq_fb_cfg', document.getElementById('fbConfigInput').value.trim());
+  toast('Đã lưu Firebase Config.');
+}
+async function ensureFirebase() {
+  if (location.protocol === 'file:') throw new Error('Đăng nhập Google cần chạy qua https:// (GitHub Pages / Cloudflare Pages).');
+  const cfg = JSON.parse(localStorage.getItem('fq_fb_cfg') || '{}');
+  if (!cfg.apiKey || !cfg.projectId) throw new Error('Thiếu Firebase Config JSON.');
+  if (!fbLoaded) {
+    for (const src of [
+      'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
+      'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
+      'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js'
+    ]) {
+      await new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
     }
+    fbLoaded = true;
+  }
+  firebase.apps.length ? firebase.app() : firebase.initializeApp(cfg);
+  fbAuth = firebase.auth(); fbDb = firebase.firestore();
+  fbAuth.onAuthStateChanged(u => {
+    fbUser = u;
+    document.getElementById('cloudStatusPill').textContent = u ? `Google: ${u.email}` : 'Google: Chưa đăng nhập';
+    document.getElementById('cloudMsg').textContent = u ? `Đã đăng nhập ${u.email}` : 'Chưa đăng nhập Google.';
+    document.getElementById('btnGoogleLogin').style.display = u ? 'none' : 'inline-flex';
+    document.getElementById('btnCloudPush').style.display = u ? 'inline-flex' : 'none';
+    document.getElementById('btnCloudPull').style.display = u ? 'inline-flex' : 'none';
+    document.getElementById('btnGoogleLogout').style.display = u ? 'inline-flex' : 'none';
+  });
+}
+async function googleSignIn() {
+  try { await ensureFirebase(); await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); toast('Đăng nhập Google thành công.'); }
+  catch (e) { document.getElementById('cloudMsg').textContent = '⚠️ ' + e.message; toast(e.message); }
+}
+async function googleSignOut() { if (fbAuth) await fbAuth.signOut(); }
+async function cloudPush() {
+  if (!fbUser || !fbDb) return;
+  for (const e of entries) await fbDb.collection('users').doc(fbUser.uid).collection('entries').doc(e.id).set(e);
+  toast(`Đã đẩy ${entries.length} thẻ lên Cloud.`);
+}
+async function cloudPull() {
+  if (!fbUser || !fbDb) return;
+  const snap = await fbDb.collection('users').doc(fbUser.uid).collection('entries').get();
+  for (const d of snap.docs) await idbPut('entries', d.data());
+  await reloadEntries(); toast(`Đã kéo ${snap.size} thẻ từ Cloud.`);
+}
 
-    function startVoiceNote(targetId) {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return toast('Trình duyệt chưa hỗ trợ ghi âm.', '🎙️');
-      const rec = new SR();
-      rec.lang = 'vi-VN';
-      rec.onresult = (e) => {
-        const el = document.getElementById(targetId);
-        if (el) el.value = `${el.value ? el.value + ' ' : ''}${e.results[0][0].transcript}`;
-      };
-      rec.start();
-    }
-
-    async function saveScanEntry() {
-      const title = (document.getElementById('scanTitle').value || '').trim() || `Chiến tích #${state.entries.length + 1}`;
-      const wing = document.getElementById('scanWing').value;
-      const location = (document.getElementById('scanLocation').value || '').trim() || 'Vườn nhà';
-      const rarity = document.getElementById('scanRarity').value;
-      const gps = (document.getElementById('scanGps').value || '').trim();
-      const note = (document.getElementById('scanNote').value || '').trim();
-      const hour = new Date().getHours();
-      const entry = {
-        id: `ent_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        title, wing, location, rarity, gps, note,
-        imageData: pendingScanImageData, pinned: false, updates: [], createdAt: Date.now()
-      };
-      state.entries.unshift(entry);
-      await idbPut('entries', entry);
-      await feedCompanionForEntry(entry, wing, 15);
-      const xpMap = { Common: 20, Uncommon: 30, Rare: 45, Epic: 65, Legendary: 90 };
-      await grantManualXp(xpMap[rarity] || 25, `Lưu ${title}`, { lowLight: hour >= 19 || hour <= 5 });
-      pendingScanImageData = '';
-      document.getElementById('scanFile').value = '';
-      document.getElementById('scanTitle').value = '';
-      document.getElementById('scanNote').value = '';
-      document.getElementById('scanWarning').textContent = '';
-      renderMuseum(); renderAlchemySourcePool(); renderCellMap();
-    }
-
-    function filterMuseumEntries(entries = [], { includeSimulated = false } = {}) {
-      return entries.filter(e => includeSimulated || (!e?.isSimulated && e?.badge !== '⚗️ Giả lập'));
-    }
-
-    function setMuseumWing(wing) {
-      state.activeWing = wing;
-      document.querySelectorAll('#tab-collection .wing-bar .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.wing === wing));
-      renderMuseum();
-    }
-
-    function renderMuseum() {
-      const includeSim = Boolean(document.getElementById('chkIncludeSim')?.checked);
-      const pinnedOnly = Boolean(document.getElementById('chkPinnedOnly')?.checked);
-      const ghostSlots = Boolean(document.getElementById('chkGhostSlots')?.checked);
-      const q = (document.getElementById('museumSearch')?.value || '').trim().toLowerCase();
-      const groupBy = document.getElementById('colGroupBy')?.value || 'none';
-      const basePool = includeSim ? [...state.entries, ...state.alchemyItems] : filterMuseumEntries(state.entries, { includeSimulated: false });
-      const list = basePool.filter(e => {
-        if (state.activeWing !== 'all' && (e.wing || 'life') !== state.activeWing) return false;
-        if (pinnedOnly && !e.pinned) return false;
-        if (q && !`${e.title || e.name || ''} ${e.location || ''} ${e.note || e.lore || ''}`.toLowerCase().includes(q)) return false;
-        return true;
-      }).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
-
-      document.getElementById('museumCountLabel').textContent = `${list.length} thẻ hiển thị`;
-      const renderCardHtml = (e) => {
-        const updCount = Array.isArray(e.updates) ? e.updates.length : 0;
-        return `<div class="entry-card">
-          ${e.imageData ? `<img class="entry-thumb" src="${e.imageData}" alt="${escapeHtml(e.title)}" />` : `<div class="entry-thumb" style="display:grid;place-items:center;font-size:2rem;">${escapeHtml(e.sprite || '📷')}</div>`}
-          <div class="flex-between"><strong>${escapeHtml(e.title || e.name)}</strong><button type="button" class="btn btn-sm" onclick="togglePinEntry('${escapeHtml(e.id)}')">${e.pinned ? '⭐' : '☆'}</button></div>
-          <div class="small-muted">${escapeHtml(e.location || 'Giả lập')} · ${escapeHtml(e.rarity || 'Rare')}${updCount ? ` · ×${updCount} mốc` : ''}${e.isSimulated ? ' · ⚗️ Giả lập' : ''}</div>
-          <button type="button" class="btn btn-soft btn-sm" onclick="openDetailModal('${escapeHtml(e.id)}')">🔍 Chi tiết &amp; Before/After</button>
-        </div>`;
-      };
-
-      const container = document.getElementById('museumContainer');
-      if (groupBy !== 'none') {
-        const groups = new Map();
-        list.forEach(e => {
-          const d = new Date(e.createdAt || Date.now());
-          const key = groupBy === 'location' ? (e.location || 'Chưa rõ') : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-          if (!groups.has(key)) groups.set(key, []);
-          groups.get(key).push(e);
-        });
-        container.innerHTML = [...groups.entries()].map(([k, arr]) => `<div class="glass-card" style="padding:12px;margin-bottom:12px;"><div class="flex-between" style="margin-bottom:8px;"><strong>📍 ${escapeHtml(k)}</strong><span class="badge-count">${arr.length}</span></div><div class="card-grid">${arr.map(renderCardHtml).join('')}</div></div>`).join('') || '<p class="small-muted">Chưa có thẻ phù hợp.</p>';
-      } else {
-        const ghostHtml = ghostSlots ? Array.from({ length: 2 }, (_, i) => `<div class="entry-card ghost-slot"><div class="small-muted">👻 Dex Slot trống #${i + 1}</div><button type="button" class="btn btn-sm" onclick="switchTab('scan')">Đi săn</button></div>`).join('') : '';
-        container.innerHTML = `<div class="card-grid">${list.map(renderCardHtml).join('')}${ghostHtml}</div>`;
-      }
-    }
-
-    async function togglePinEntry(id) {
-      const e = state.entries.find(x => x.id === id);
-      if (!e) return;
-      e.pinned = !e.pinned;
-      await idbPut('entries', e);
-      renderMuseum();
-    }
-
-    async function mergeSimilarWingsSnapshot() {
-      mergeSnapshot = JSON.parse(JSON.stringify(state.entries));
-      document.getElementById('btnUndoMerge').disabled = false;
-      let merged = 0;
-      for (const e of state.entries) {
-        if (e.wing === 'object_hunt') { e.wing = 'hunt'; merged++; await idbPut('entries', e); }
-      }
-      renderMuseum();
-      toast(`Đã chuẩn hóa ${merged} thẻ & đồng bộ IDB.`, '🧹');
-    }
-
-    async function undoMergeSnapshot() {
-      if (!mergeSnapshot) return;
-      state.entries = mergeSnapshot;
-      for (const e of state.entries) await idbPut('entries', e);
-      mergeSnapshot = null;
-      document.getElementById('btnUndoMerge').disabled = true;
-      renderMuseum();
-      toast('Đã khôi phục snapshot & đồng bộ IDB.', '↩️');
-    }
-
-    function openDetailModal(id) {
-      const e = state.entries.find(x => x.id === id) || state.alchemyItems.find(x => x.id === id);
-      if (!e) return;
-      const updates = Array.isArray(e.updates) ? e.updates : [];
-      document.getElementById('detailModalBody').innerHTML = `
-        <div class="flex-between" style="margin-bottom:10px;"><strong>${escapeHtml(e.title || e.name)}</strong><button type="button" class="btn btn-sm" onclick="closeModal('detailModal')">✕</button></div>
-        <p class="small-muted">${escapeHtml(e.note || e.lore || 'Không có ghi chú.')}</p>
-        <div class="before-after-strip">
-          ${e.imageData ? `<div><div class="small-muted">Trước</div><img src="${e.imageData}" alt="Before" /></div>` : ''}
-          ${updates.map(u => `<div><div class="small-muted">${escapeHtml(u.deltaTag || 'Mốc mới')}</div><img src="${u.imageData || e.imageData || ''}" alt="After" /></div>`).join('')}
-        </div>
-        ${!e.isSimulated ? `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <input id="updFileInput" type="file" accept="image/*" class="input" style="max-width:220px;" />
-          <input id="updTagInput" class="input" placeholder="Mốc đối chứng (vd: Sau 2 tuần)" style="max-width:200px;" />
-          <button type="button" class="btn btn-soft btn-sm" onclick="addBeforeAfterMilestone('${escapeHtml(e.id)}')">➕ Thêm mốc (+15 XP)</button>
-        </div>` : ''}
-      `;
-      document.getElementById('detailModal').classList.add('open');
-    }
-
-    async function addBeforeAfterMilestone(id) {
-      const entry = state.entries.find(x => x.id === id);
-      if (!entry) return;
-      const file = document.getElementById('updFileInput')?.files?.[0];
-      const imageData = file ? await readFileAsDataUrl(file) : (entry.imageData || '');
-      const tag = (document.getElementById('updTagInput')?.value || 'Mốc đối chứng').trim();
-      entry.updates = [...(entry.updates || []), { id: `upd_${Date.now()}`, createdAt: Date.now(), imageData, deltaTag: tag }].slice(-5);
-      await idbPut('entries', entry);
-      await grantManualXp(15, `Before/After: ${tag}`);
-      openDetailModal(id); renderMuseum();
-    }
-
-    // Alchemy
-    function buildAlchemyRecipeKey(ids = []) { return [...new Set(ids.filter(Boolean))].sort().join('+'); }
-    function getAlchemyTodayKey() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
-    function clampAlchemyRarity(rarity = 'Rare', ingredients = []) {
-      const wings = new Set(ingredients.map(e => e?.wing).filter(Boolean));
-      const maxIdx = (ingredients.length >= 3 && wings.size >= 2) ? 4 : 3;
-      return ALCHEMY_RARITY_ORDER[Math.min(Math.max(ALCHEMY_RARITY_ORDER.indexOf(rarity), 0), maxIdx)];
-    }
-    function computeAlchemyXpReward(isFirstRecipe, meta = state.meta) {
-      if (!isFirstRecipe) return { xp: 0, reason: 'Công thức đã lưu' };
-      const today = getAlchemyTodayKey();
-      const count = meta?.alchemyDailyXp?.date === today ? meta.alchemyDailyXp.count : 0;
-      if (count >= ALCHEMY_DAILY_XP_CAP) return { xp: 0, reason: 'Đã đạt trần XP Giả lập hôm nay' };
-      return { xp: 8, reason: 'Khám phá ⚗️ Giả lập lần đầu' };
-    }
-    function buildOfflineAlchemySynthesis(ingredients = []) {
-      const names = ingredients.map(i => (i?.title || '').trim()).filter(Boolean);
-      const joined = names.join(' ').toLowerCase();
-      let sprite = '🧪', prefix = 'Tinh Thể';
-      if (/mây|trời|nắng|sương|đèn/.test(joined)) { sprite = '🌦️'; prefix = 'Quang Ảnh'; }
-      else if (/lá|cây|hoa|bọ|nhện|nấm/.test(joined)) { sprite = '🌿'; prefix = 'Sinh Khí'; }
-      else if (/ghế|bàn|kệ|sắt|gỗ|kính/.test(joined)) { sprite = '⚙️'; prefix = 'Cơ Giới'; }
-      return { name: `${prefix} ${names.slice(0, 2).map(n => n.split(/\s+/)[0]).join(' ') || 'Vô Danh'}`.slice(0, 36), sprite, rarity: clampAlchemyRarity('Rare', ingredients), lore: `Hợp thành offline từ ${names.join(' + ')}.` };
-    }
-    function pickAlchemyIngredient(id) {
-      if (state.alchemySlots.includes(id)) return;
-      const idx = state.alchemySlots.findIndex(x => !x);
-      if (idx === -1) return toast('Vạc đã đủ 3 nguyên liệu.', '⚗️');
-      state.alchemySlots[idx] = id; renderAlchemySlots(); renderAlchemySourcePool();
-    }
-    function clearAlchemySlot(idx) { state.alchemySlots[idx] = null; renderAlchemySlots(); renderAlchemySourcePool(); }
-    function clearAlchemySlots() { state.alchemySlots = [null, null, null]; renderAlchemySlots(); renderAlchemySourcePool(); }
-
-    function renderAlchemySlots() {
-      const realPool = filterMuseumEntries(state.entries, { includeSimulated: false });
-      [0, 1, 2].forEach(i => {
-        const btn = document.getElementById(`alchemySlot${i}`);
-        const item = realPool.find(e => e.id === state.alchemySlots[i]);
-        if (!btn) return;
-        btn.classList.toggle('filled', Boolean(item));
-        btn.textContent = item ? `🧪 ${item.title}` : (i === 2 ? '+ Ô 3 (tuỳ chọn)' : `+ Ô ${i + 1}`);
-      });
-    }
-
-    function renderAlchemySourcePool() {
-      const q = (document.getElementById('alchemySearch')?.value || '').trim().toLowerCase();
-      const realPool = filterMuseumEntries(state.entries, { includeSimulated: false }).filter(e => !q || (e.title || '').toLowerCase().includes(q));
-      document.getElementById('alchemyPoolCount').textContent = String(realPool.length);
-      document.getElementById('alchemySourcePool').innerHTML = realPool.map(e => `<button type="button" class="alchemy-mini-card ${state.alchemySlots.includes(e.id) ? 'selected' : ''}" onclick="pickAlchemyIngredient('${escapeHtml(e.id)}')"><div style="font-weight:800;font-size:0.78rem;">${escapeHtml(e.title)}</div><div class="small-muted">${escapeHtml(e.location || '')}</div></button>`).join('') || '<span class="small-muted">Chụp thêm thẻ thật ở Tab 1.</span>';
-    }
-
-    function renderAlchemyShelf() {
-      document.getElementById('alchemyShelfCount').textContent = String(state.alchemyItems.length);
-      document.getElementById('alchemyShelfGrid').innerHTML = state.alchemyItems.map(a => `<div class="alchemy-mini-card" onclick="openDetailModal('${escapeHtml(a.id)}')"><div style="font-size:1.3rem;">${escapeHtml(a.sprite)}</div><div style="font-weight:800;font-size:0.78rem;">${escapeHtml(a.name)}</div><span class="alchemy-sim-pill">⚗️ Giả lập · ${escapeHtml(a.rarity)}</span></div>`).join('') || '<span class="small-muted">Chưa có vật phẩm giả lập.</span>';
-    }
-
-    function renderAlchemyResult(item, reward, existed) {
-      document.getElementById('alchemyResultBox').innerHTML = `<div class="glass-card" style="padding:10px;"><strong>${escapeHtml(item.sprite)} ${escapeHtml(item.name)}</strong><span class="alchemy-sim-pill" style="margin-left:6px;">⚗️ Giả lập · ${escapeHtml(item.rarity)}</span><div class="small-muted" style="margin-top:4px;">${escapeHtml(item.lore)} · ${existed ? 'Đã có' : `+${reward.xp} XP`}</div></div>`;
-    }
-
-    async function synthesizeAlchemy() {
-      const pickedIds = state.alchemySlots.filter(Boolean);
-      if (pickedIds.length < 2) return toast('Chọn ít nhất 2 thẻ thật để hợp thành.', '⚗️');
-      const realPool = filterMuseumEntries(state.entries, { includeSimulated: false });
-      const ingredients = pickedIds.map(id => realPool.find(e => e.id === id)).filter(Boolean);
-      if (ingredients.length < 2) return;
-      const recipeKey = buildAlchemyRecipeKey(ingredients.map(i => i.id));
-      const existed = state.alchemyItems.find(x => x.recipeKey === recipeKey);
-      if (existed) { renderAlchemyResult(existed, { xp: 0 }, true); document.getElementById('alchemyStatus').textContent = 'Đã khớp công thức cũ — mở lại miễn phí.'; return; }
-
-      const draft = buildOfflineAlchemySynthesis(ingredients);
-      const item = { id: `alc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name: draft.name, sprite: draft.sprite, rarity: draft.rarity, lore: draft.lore, badge: '⚗️ Giả lập', isSimulated: true, ingredients: ingredients.map(i => i.id), recipeKey, createdAt: Date.now() };
-      state.alchemyItems.unshift(item);
-      await idbPut('entries', item);
-
-      const reward = computeAlchemyXpReward(true, state.meta);
-      if (reward.xp > 0) {
-        const today = getAlchemyTodayKey();
-        const prev = state.meta.alchemyDailyXp?.date === today ? state.meta.alchemyDailyXp.count : 0;
-        state.meta.alchemyDailyXp = { date: today, count: prev + 1 };
-        state.meta.xp = (state.meta.xp || 0) + reward.xp;
-        await persistMeta(); renderCharacterProfile();
-      }
-      renderAlchemyResult(item, reward, false); renderAlchemyShelf(); renderCellMap();
-      document.getElementById('alchemyStatus').textContent = `${reward.reason} (+${reward.xp} XP) · Đã lưu IDB.`;
-    }
-
-    // Cell Map
-    function normalizeClusterKey(entry = {}) {
-      const raw = `${entry.title || ''} ${entry.location || ''} ${entry.note || ''}`.toLowerCase();
-      if (/(ghế|sofa|đôn)/.test(raw)) return 'seat_hub';
-      if (/(bàn|kệ|tủ)/.test(raw)) return 'table_hub';
-      if (/(lá|cây|hoa|nấm)/.test(raw)) return 'flora_hub';
-      if (/(bọ|nhện|kiến|ong|bướm|chim)/.test(raw)) return 'fauna_hub';
-      if (/(mây|trời|nắng|hoàng hôn)/.test(raw)) return 'sky_hub';
-      return `wing_${entry.wing || 'life'}`;
-    }
-
-    function layoutCellGraph(entries = [], alchemyItems = []) {
-      const hubs = new Map(), nodes = [], edges = [];
-      const allNodes = [...entries.map(e => ({ ...e, kind: 'real', cluster: normalizeClusterKey(e) })), ...alchemyItems.map(a => ({ ...a, kind: 'sim', cluster: `sim_${a.ingredients?.[0] || 'mix'}` }))];
-      allNodes.forEach(item => {
-        if (!hubs.has(item.cluster)) {
-          const angle = hubs.size * 2.39996, dist = hubs.size === 0 ? 0 : 190 + Math.floor(hubs.size / 6) * 140;
-          hubs.set(item.cluster, { key: item.cluster, x: Math.cos(angle) * dist, y: Math.sin(angle) * dist, count: 0 });
-        }
-        const hub = hubs.get(item.cluster), k = hub.count++;
-        const localAngle = k * 1.15 + (item.kind === 'sim' ? 0.45 : 0), radius = k === 0 ? 0 : 54 + Math.floor(k / 5) * 42;
-        const parent = k > 0 ? [...nodes].reverse().find(n => n.cluster === item.cluster) : null;
-        const node = { id: item.id, title: item.title || item.name, kind: item.kind, cluster: item.cluster, x: hub.x + Math.cos(localAngle) * radius, y: hub.y + Math.sin(localAngle) * radius, parentId: parent?.id || null };
-        nodes.push(node);
-        if (node.parentId) edges.push({ from: node.parentId, to: node.id, type: 'cluster' });
-        if (item.kind === 'sim' && Array.isArray(item.ingredients)) item.ingredients.forEach(ingId => edges.push({ from: ingId, to: node.id, type: 'alchemy' }));
-      });
-      return { nodes, edges, hubs: [...hubs.values()] };
-    }
-
-    function buildFullCellGraph() {
-      const base = layoutCellGraph(filterMuseumEntries(state.entries, { includeSimulated: false }), state.alchemyItems);
-      const showGhost = document.getElementById('cellShowGhost')?.checked ?? true;
-      const ghosts = [];
-      if (showGhost) {
-        base.hubs.forEach((hub, idx) => {
-          const anchor = base.nodes.find(n => n.cluster === hub.key);
-          ghosts.push({ id: `ghost_${hub.key}`, title: `Chờ nở (${hub.key.replace('_hub', '')})`, kind: 'ghost', cluster: hub.key, x: hub.x + Math.cos(idx * 1.45 + 0.6) * (96 + (hub.count % 3) * 18), y: hub.y + Math.sin(idx * 1.45 + 0.6) * (96 + (hub.count % 3) * 18), parentId: anchor?.id || null });
-        });
-        if (!base.nodes.length) ghosts.push({ id: 'ghost_seed_0', title: 'Chụp ảnh đầu tiên', kind: 'ghost', cluster: 'seed_hub', x: 0, y: 0, parentId: null });
-      }
-      return { hubs: base.hubs, nodes: [...base.nodes, ...ghosts], edges: [...base.edges, ...ghosts.filter(g => g.parentId).map(g => ({ from: g.parentId, to: g.id, type: 'ghost' }))] };
-    }
-
-    function resizeCellCanvas() {
-      const canvas = document.getElementById('cellMapCanvas'), stage = document.getElementById('cellMapStage');
-      if (!canvas || !stage) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(stage.clientWidth * dpr));
-      canvas.height = Math.max(1, Math.floor(stage.clientHeight * dpr));
-      canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function screenToWorld(cx, cy) {
-      const rect = document.getElementById('cellMapCanvas').getBoundingClientRect();
-      return { x: (cx - rect.left - rect.width / 2 - state.cellView.panX) / state.cellView.scale, y: (cy - rect.top - rect.height / 2 - state.cellView.panY) / state.cellView.scale };
-    }
-
-    function zoomCellMap(f) { state.cellView.scale = Math.max(0.4, Math.min(2.6, state.cellView.scale * f)); renderCellMap(); }
-    function resetCellMapView() { state.cellView.panX = 0; state.cellView.panY = 0; state.cellView.scale = 1; renderCellMap(); }
-
-    function bindCellMapEvents() {
-      if (__cellMapBound) return;
-      const canvas = document.getElementById('cellMapCanvas');
-      if (!canvas) return;
-      __cellMapBound = true;
-      canvas.addEventListener('pointerdown', (e) => {
-        const w = screenToWorld(e.clientX, e.clientY);
-        const hit = [...__cellGraphCache.nodes].reverse().find(n => Math.hypot(n.x - w.x, n.y - w.y) <= 24);
-        __cellDrag = { startX: e.clientX, startY: e.clientY, origX: state.cellView.panX, origY: state.cellView.panY, moved: false, hitNode: hit || null };
-        canvas.classList.add('dragging');
-      });
-      window.addEventListener('pointermove', (e) => {
-        if (!__cellDrag) return;
-        const dx = e.clientX - __cellDrag.startX, dy = e.clientY - __cellDrag.startY;
-        if (Math.hypot(dx, dy) > 5) __cellDrag.moved = true;
-        if (__cellDrag.moved) { state.cellView.panX = __cellDrag.origX + dx; state.cellView.panY = __cellDrag.origY + dy; renderCellMap(); }
-      });
-      window.addEventListener('pointerup', () => {
-        if (!__cellDrag) return;
-        const hit = !__cellDrag.moved ? __cellDrag.hitNode : null;
-        __cellDrag = null; canvas.classList.remove('dragging');
-        if (hit) selectCellNode(hit);
-      });
-      canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomCellMap(e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
-    }
-
-    function selectCellNode(node) {
-      state.cellView.selectedId = node.id;
-      const box = document.getElementById('cellInspector');
-      if (!box) return;
-      box.hidden = false;
-      const tag = node.kind === 'sim' ? '⚗️ Giả lập' : (node.kind === 'ghost' ? '👻 Ghost Cell' : '📷 Ảnh thật');
-      box.innerHTML = `<strong>${escapeHtml(node.title)}</strong><div style="opacity:.85;margin:2px 0 6px;">${tag} · Cụm: ${escapeHtml(node.cluster)}</div>${node.kind === 'ghost' ? `<button type="button" class="btn btn-soft btn-sm" onclick="huntGhostCluster('${escapeHtml(node.cluster)}')">Đi săn cụm này</button>` : ''}`;
-      renderCellMap();
-    }
-
-    function huntGhostCluster(clusterKey) {
-      const el = document.getElementById('scanTitle');
-      if (el && !el.value) el.value = clusterKey.includes('seat') ? 'Ghế ' : (clusterKey.includes('flora') ? 'Lá ' : (clusterKey.includes('fauna') ? 'Bọ ' : ''));
-      switchTab('scan'); toast(`Đã mở Quét AI cho cụm ${clusterKey}`, '🧬');
-    }
-
-    function renderCellMap() {
-      bindCellMapEvents(); resizeCellCanvas();
-      const canvas = document.getElementById('cellMapCanvas'), stage = document.getElementById('cellMapStage');
-      if (!canvas || !stage) return;
-      const ctx = canvas.getContext('2d'), w = stage.clientWidth, h = stage.clientHeight;
-      ctx.clearRect(0, 0, w, h);
-      __cellGraphCache = buildFullCellGraph();
-      const { nodes, edges } = __cellGraphCache, byId = new Map(nodes.map(n => [n.id, n]));
-      ctx.save(); ctx.translate(w / 2 + state.cellView.panX, h / 2 + state.cellView.panY); ctx.scale(state.cellView.scale, state.cellView.scale);
-      edges.forEach(ed => {
-        const a = byId.get(ed.from), b = byId.get(ed.to);
-        if (!a || !b) return;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 14, b.x, b.y);
-        ctx.lineWidth = ed.type === 'alchemy' ? 1.4 : 2;
-        ctx.strokeStyle = ed.type === 'ghost' ? 'rgba(148,163,184,.35)' : (ed.type === 'alchemy' ? 'rgba(192,132,252,.55)' : 'rgba(56,189,248,.45)');
-        ctx.setLineDash(ed.type === 'ghost' ? [5, 5] : []); ctx.stroke();
-      });
-      ctx.setLineDash([]);
-      nodes.forEach(n => {
-        const sel = state.cellView.selectedId === n.id, r = n.kind === 'ghost' ? 13 : (sel ? 21 : 17);
-        ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
-        if (n.kind === 'ghost') { ctx.fillStyle = 'rgba(30,41,59,.45)'; ctx.strokeStyle = 'rgba(148,163,184,.7)'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); }
-        else { ctx.fillStyle = n.kind === 'sim' ? '#9333ea' : '#0284c7'; ctx.lineWidth = sel ? 3.5 : 2; ctx.strokeStyle = sel ? '#fde68a' : '#e0f2fe'; ctx.fill(); ctx.stroke(); }
-        ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = n.kind === 'ghost' ? 'rgba(203,213,225,.75)' : '#f8fafc';
-        ctx.fillText(String(n.title || '').slice(0, 18), n.x, n.y + r + 14);
-      });
-      ctx.restore();
-      document.getElementById('cellMapHud').textContent = `${nodes.filter(n => n.kind === 'real').length} thật · ${nodes.filter(n => n.kind === 'sim').length} ⚗️ Giả lập · ${Math.round(state.cellView.scale * 100)}%`;
-    }
-
-    // Backup & Schema
-    function fnv1aHash(input = '') {
-      let hash = 0x811c9dc5;
-      for (let i = 0; i < input.length; i++) { hash ^= input.charCodeAt(i); hash = Math.imul(hash, 0x01000193); }
-      return (hash >>> 0).toString(36);
-    }
-
-    function buildStableEntryId(item = {}, kind = 'real', index = 0) {
-      const rawId = typeof item?.id === 'string' ? item.id.trim() : '';
-      if (rawId) return rawId;
-      const title = String(item?.title || item?.name || '').trim().toLowerCase();
-      const createdAt = Number(item?.createdAt) || 0;
-      const recipeKey = Array.isArray(item?.ingredients) && item.ingredients.length ? buildAlchemyRecipeKey(item.ingredients) : String(item?.recipeKey || '').trim().toLowerCase();
-      const fp = kind === 'sim' ? `sim|${recipeKey || title}|${createdAt}|${index}` : `real|${item?.wing || 'life'}|${item?.location || ''}|${title}|${createdAt}|${index}`;
-      return `${kind === 'sim' ? 'alc_leg' : 'ent_leg'}_${fnv1aHash(fp)}`;
-    }
-
-    function normalizeImportedEntries(items = [], kind = 'real') {
-      const seen = new Map();
-      return items.filter(Boolean).map((item, idx) => {
-        const baseId = buildStableEntryId(item, kind, idx);
-        const count = seen.get(baseId) || 0;
-        seen.set(baseId, count + 1);
-        const id = count === 0 ? baseId : `${baseId}_dup${count}`;
-        const out = { ...item, id, createdAt: Number(item.createdAt) || (Date.now() - idx * 1000), updates: Array.isArray(item.updates) ? item.updates.slice(-5) : [] };
-        if (kind === 'sim') { out.isSimulated = true; out.badge = '⚗️ Giả lập'; out.recipeKey = out.recipeKey || buildAlchemyRecipeKey(out.ingredients || []); }
-        else out.isSimulated = false;
-        return out;
-      });
-    }
-
-    function dedupeById(items = [], { preferIncoming = true } = {}) {
-      const map = new Map();
-      for (const it of items) { if (it?.id && (!map.has(it.id) || preferIncoming)) map.set(it.id, { ...it }); }
-      return [...map.values()];
-    }
-
-    function dedupeAlchemyItems(items = []) {
-      const byRecipe = new Map();
-      for (const it of dedupeById(items, { preferIncoming: true })) {
-        const k = it.recipeKey || `id:${it.id}`;
-        const prev = byRecipe.get(k);
-        if (!prev || (it.createdAt || 0) >= (prev.createdAt || 0)) byRecipe.set(k, it);
-      }
-      return [...byRecipe.values()];
-    }
-
-    function inspectBackupSchema(raw = {}) {
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { severity: 'error', summary: 'Cấu trúc JSON không hợp lệ.' };
-      const rawVer = raw.schemaVersion ?? raw.version ?? raw.meta?.schemaVersion ?? null;
-      const ver = rawVer === null || rawVer === undefined ? null : Number(rawVer);
-      const metaObj = raw.meta && typeof raw.meta === 'object' ? raw.meta : null;
-      const missingMeta = !metaObj ? [...RECOMMENDED_META_FIELDS] : RECOMMENDED_META_FIELDS.filter(k => !(k in metaObj) || metaObj[k] === undefined);
-      let severity = 'ok', summary = `Schema v${ver ?? 'legacy'} — tương thích IDB v2.`;
-      if (ver !== null && Number.isNaN(ver)) { severity = 'warn'; summary = 'Schema không rõ định dạng — sẽ chuẩn hóa.'; }
-      else if (ver !== null && ver > EXPECTED_BACKUP_SCHEMA_VERSION) { severity = 'warn'; summary = `Schema v${ver} cao hơn v${EXPECTED_BACKUP_SCHEMA_VERSION}.`; }
-      else if (ver === null) { severity = 'warn'; summary = 'File legacy thiếu schemaVersion — tự gán ID ổn định.'; }
-      if (!metaObj) { severity = 'warn'; summary += ' Thiếu khối meta.'; }
-      else if (missingMeta.length) { severity = 'warn'; summary += ` Thiếu meta: ${missingMeta.join(', ')}.`; }
-      return { severity, summary };
-    }
-
-    function openImportModeModal() { document.getElementById('importModeModal')?.classList.add('open'); }
-    function startJsonImportWithMode(mode = 'merge') {
-      pendingJsonImportMode = mode === 'replace' ? 'replace' : 'merge';
-      closeModal('importModeModal');
-      const input = document.getElementById('jsonImportInput');
-      if (!input) return;
-      input.value = ''; input.click();
-    }
-    function syncImportModePreview() {
-      pendingJsonImportMode = document.querySelector('input[name="importModeChoice"]:checked')?.value === 'replace' ? 'replace' : 'merge';
-      document.getElementById('btnConfirmJsonImport').textContent = pendingJsonImportMode === 'replace' ? '🧹 Xóa cũ & Thay thế sạch' : '🧩 Xác nhận Gộp chống trùng';
-    }
-    function cancelJsonImportPreview() {
-      pendingJsonImportPayload = null;
-      const input = document.getElementById('jsonImportInput');
-      if (input) input.value = '';
-      closeModal('importPreviewModal');
-    }
-
-    async function handleJsonImportFileChange(ev) {
-      const file = ev.target.files?.[0];
-      if (!file) return;
-      try {
-        const raw = JSON.parse(await file.text());
-        const rawEntries = Array.isArray(raw.entries) ? raw.entries.filter(e => !e?.isSimulated) : [];
-        const rawAlchemy = Array.isArray(raw.alchemyItems) ? raw.alchemyItems : [];
-        const fileXp = Math.max(0, Number(raw?.meta?.xp) || 0);
-        const currentXp = Math.max(0, Number(state.meta?.xp) || 0);
-        const missingIdCount = [...rawEntries, ...rawAlchemy].filter(x => !x || !String(x.id || '').trim()).length;
-        pendingJsonImportPayload = { raw, fileName: file.name };
-
-        document.getElementById('importPreviewFile').textContent = `Tệp: ${file.name}`;
-        document.getElementById('prevRealCount').textContent = String(rawEntries.length);
-        document.getElementById('prevSimCount').textContent = String(rawAlchemy.length);
-        document.getElementById('prevXpVal').textContent = `${fileXp} XP`;
-        document.getElementById('importPreviewMetaNote').textContent = `${fileXp >= currentXp ? `XP file ≥ máy (${currentXp} XP).` : `XP file < máy (${currentXp} XP) — Gộp giữ mức cao hơn.`}${missingIdCount ? ` · ${missingIdCount} thẻ cũ thiếu ID.` : ''}`;
-
-        const schemaCheck = inspectBackupSchema(raw);
-        const warnEl = document.getElementById('importSchemaWarning');
-        warnEl.textContent = `🧬 ${schemaCheck.summary}`;
-        warnEl.style.color = schemaCheck.severity === 'ok' ? '#8ef0c5' : '#fde68a';
-
-        const radio = document.querySelector(`input[name="importModeChoice"][value="${pendingJsonImportMode}"]`);
-        if (radio) radio.checked = true;
-        syncImportModePreview();
-        document.getElementById('importPreviewModal')?.classList.add('open');
-      } catch (_) {
-        ev.target.value = ''; toast('File JSON không hợp lệ.', '⚠️');
-      }
-    }
-
-    async function confirmJsonImportPreview() {
-      if (!pendingJsonImportPayload?.raw) return;
-      const mode = pendingJsonImportMode === 'replace' ? 'replace' : 'merge';
-      if (mode === 'replace' && !window.confirm('Thay thế sạch sẽ xóa toàn bộ kho cũ rồi nạp file. Tiếp tục?')) return;
-
-      const { raw } = pendingJsonImportPayload;
-      const incomingEntries = normalizeImportedEntries(Array.isArray(raw.entries) ? raw.entries.filter(e => !e?.isSimulated) : [], 'real');
-      const incomingAlchemy = normalizeImportedEntries(Array.isArray(raw.alchemyItems) ? raw.alchemyItems : [], 'sim');
-
-      if (raw.meta) {
-        const mergedMeta = mode === 'merge' ? {
-          ...state.meta, ...raw.meta,
-          xp: Math.max(Number(state.meta.xp) || 0, Number(raw.meta.xp) || 0),
-          pixelDrops: dedupeById([...(state.meta.pixelDrops || []), ...(raw.meta.pixelDrops || [])].map((p, i) => ({ id: p.id || `drop_${p.name || i}`, ...p })))
-        } : raw.meta;
-        state.meta = normalizeMetaCompanions(mergedMeta);
-        await persistMeta();
-      }
-      state.entries = dedupeById(mode === 'merge' ? [...state.entries, ...incomingEntries] : incomingEntries, { preferIncoming: true });
-      state.alchemyItems = dedupeAlchemyItems(mode === 'merge' ? [...state.alchemyItems, ...incomingAlchemy] : incomingAlchemy);
-
-      if (mode === 'replace') await clearStore('entries');
-      for (const item of [...state.entries, ...state.alchemyItems]) await idbPut('entries', item);
-
-      cancelJsonImportPreview();
-      renderCharacterProfile(); renderMuseum(); renderAlchemyShelf(); renderCellMap();
-      toast(`Đã nhập JSON (${mode === 'merge' ? 'gộp chống trùng' : 'thay thế sạch'}).`, '📥');
-    }
-
-    function exportJsonBackup() {
-      const payload = { schemaVersion: EXPECTED_BACKUP_SCHEMA_VERSION, exportedAt: new Date().toISOString(), meta: { ...state.meta, schemaVersion: EXPECTED_BACKUP_SCHEMA_VERSION }, entries: state.entries, alchemyItems: state.alchemyItems };
-      const a = document.createElement('a');
-      a.download = 'fieldquest-final-backup.json';
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-      a.click();
-      toast('Đã xuất bản sao lưu JSON (schema v2).', '💾');
-    }
-
-    function exportRecapCanvas() {
-      const c = document.createElement('canvas'); c.width = 600; c.height = 600;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#0f1b33'; ctx.fillRect(0, 0, 600, 600);
-      ctx.fillStyle = '#f2d586'; ctx.font = 'bold 34px system-ui, sans-serif'; ctx.fillText('FieldQuest RPG — Recap', 42, 86);
-      ctx.fillStyle = '#f8fafc'; ctx.font = '26px system-ui, sans-serif';
-      ctx.fillText(`${state.meta.avatar} ${state.meta.avatarName || 'Tân Binh'} · ${state.meta.xp} XP`, 42, 165);
-      ctx.fillText(`Ảnh thật: ${filterMuseumEntries(state.entries).length} · ⚗️ Giả lập: ${state.alchemyItems.length}`, 42, 225);
-      const a = document.createElement('a'); a.download = 'fieldquest-recap.png'; a.href = c.toDataURL('image/png'); a.click();
-      toast('Đã xuất ảnh Recap 1 khung.', '📸');
-    }
-
-    function renderCharacterProfile() {
-      const xp = state.meta.xp || 0, lv = Math.floor(xp / 100) + 1;
-      const perk = resolveEquippedPerk(state.meta.avatarName, state.meta.avatar);
-      const feed = state.meta.companionFeed?.[getCompanionKey(state.meta)] || DEFAULT_COMPANION_FEED;
-      const stage = getCompanionStage(feed);
-      document.getElementById('charAvatar').textContent = state.meta.avatar || '🌱';
-      document.getElementById('charLevelPill').textContent = `Lv.${lv} · ${xp} XP`;
-      document.getElementById('charTitlePill').textContent = state.meta.avatarName ? `Đang đeo: ${state.meta.avatarName}` : 'Danh hiệu: Tân Binh Thực Địa';
-      document.getElementById('charPerkPill').textContent = `Perk: ${perk.label}`;
-      document.getElementById('charBuffPill').textContent = state.meta.nextXpBuff ? `Buff: ${state.meta.nextXpBuff.label}` : 'Buff: Chưa có';
-      if (perk.defaultGroupBy === 'location' && document.getElementById('colGroupBy').value === 'none') document.getElementById('colGroupBy').value = 'location';
-      document.getElementById('companionStageBadge').textContent = stage.label;
-      ['bio', 'hunt', 'life'].forEach(k => {
-        document.getElementById(`feed${k[0].toUpperCase() + k.slice(1)}Val`).textContent = String(feed[k] || 0);
-        document.getElementById(`feed${k[0].toUpperCase() + k.slice(1)}Bar`).style.width = `${feed[k] || 0}%`;
-      });
-      const logs = state.meta.xpLogs || [];
-      document.getElementById('xpLogList').innerHTML = logs.length ? logs.map(l => `<div>• +${l.delta} XP — ${escapeHtml(l.note)}</div>`).join('') : 'Chưa có log XP.';
-    }
-
-    function switchTab(tab) {
-      document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
-      if (tab === 'collection') renderMuseum();
-      if (tab === 'alchemy') { renderAlchemySlots(); renderAlchemySourcePool(); renderAlchemyShelf(); }
-      if (tab === 'cellmap') setTimeout(renderCellMap, 20);
-    }
-
-    async function toggleLiteFx() { state.meta.liteFx = !state.meta.liteFx; document.getElementById('btnLiteFx').textContent = `⚡ FX: ${state.meta.liteFx ? 'Lite' : 'Bật'}`; await persistMeta(); }
-    async function toggleSoundFx() { state.meta.soundFx = !state.meta.soundFx; document.getElementById('btnSoundFx').textContent = `🔊 SFX: ${state.meta.soundFx ? 'Bật' : 'Tắt'}`; await persistMeta(); }
-    function toggleShowcaseMode() { document.body.classList.toggle('showcase-mode'); toast(document.body.classList.contains('showcase-mode') ? 'Bật Triển lãm (bấm Esc để thoát).' : 'Đã thoát Triển lãm.', '🖼️'); }
-
-    window.addEventListener('resize', () => { if (document.getElementById('tab-cellmap')?.classList.contains('active')) renderCellMap(); });
-
-    (async function init() {
-      try {
-        db = await openIDB();
-        const profile = (await idbGetAll('meta')).find(m => m.key === 'profile');
-        if (profile) state.meta = normalizeMetaCompanions(profile);
-        const allEntries = await idbGetAll('entries');
-        state.entries = allEntries.filter(e => !e.isSimulated);
-        state.alchemyItems = allEntries.filter(e => e.isSimulated);
-      } catch (_) {}
-      document.getElementById('btnLiteFx').textContent = `⚡ FX: ${state.meta.liteFx ? 'Lite' : 'Bật'}`;
-      document.getElementById('btnSoundFx').textContent = `🔊 SFX: ${state.meta.soundFx ? 'Bật' : 'Tắt'}`;
-      renderCharacterProfile(); renderMuseum(); renderAlchemySlots(); renderAlchemySourcePool(); renderAlchemyShelf();
-    })();
-  </script>
+(async function init() {
+  document.getElementById('apiKeyInput').value = localStorage.getItem('fq_api_key') || '';
+  document.getElementById('modelInput').value = localStorage.getItem('fq_model') || 'gemini-2.5-flash-lite';
+  document.getElementById('proxyUrlInput').value = localStorage.getItem('fq_proxy_url') || '';
+  document.getElementById('fbConfigInput').value = localStorage.getItem('fq_fb_cfg') || '';
+  const savedAuto = localStorage.getItem('fq_auto_scan_save');
+  document.getElementById('autoScanSaveToggle').checked = savedAuto === null ? true : savedAuto === '1';
+  updatePills();
+  db = await openDB();
+  await reloadEntries();
+})();
+</script>
 </body>
 </html>
