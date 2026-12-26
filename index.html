@@ -4,167 +4,344 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#1e5fa8" />
-<title>FieldQuest RPG v3.1.4 Final — Auto-Scan AI, Google Auth, Modal Fix & Merge</title>
+<title>FieldQuest RPG v3.2 Complete — Nhật Ký Săn Ảnh, Nhiệm Vụ, Vòng Quay, Chống Trùng & AI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+    --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     --font-display: 'Playfair Display', Georgia, serif;
-    --bg: linear-gradient(155deg, #dff0ff 0%, #eef7ff 45%, #e6f4ec 100%);
+    --bg: linear-gradient(155deg, #dff0ff 0%, #eef7ff 42%, #e6f4ec 100%);
     --surface: rgba(255,255,255,0.92);
-    --surface-soft: rgba(220,238,255,0.65);
+    --surface-soft: rgba(220,238,255,0.68);
     --border: rgba(201,154,59,0.45);
+    --border-strong: rgba(201,154,59,0.72);
     --text: #152b44;
     --sub: #476280;
     --sky: #2b7fd4;
     --gold: #b88424;
+    --gold-bg: #fdf4dc;
     --emerald: #1b7e59;
+    --emerald-bg: #daf5e9;
     --rose: #b93d5d;
     --rose-bg: #fde6ec;
+    --shadow: 0 12px 30px rgba(21,43,68,0.10);
   }
   [data-theme="night"] {
     --bg: linear-gradient(155deg, #0b1628 0%, #10243d 55%, #0b1424 100%);
-    --surface: rgba(18,36,61,0.94);
-    --surface-soft: rgba(34,65,102,0.55);
+    --surface: rgba(18,36,61,0.93);
+    --surface-soft: rgba(34,65,102,0.58);
     --border: rgba(235,190,90,0.42);
+    --border-strong: rgba(242,205,114,0.72);
     --text: #f0f6ff;
     --sub: #b4cbe4;
+    --gold-bg: rgba(213,163,59,0.20);
+    --emerald-bg: rgba(54,180,128,0.20);
     --rose-bg: rgba(218,86,120,0.24);
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: var(--font-sans); color: var(--text); background: var(--bg) fixed; padding: 14px 14px 96px; }
-  .shell { max-width: 1080px; margin: 0 auto; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-bottom: 14px; box-shadow: 0 10px 28px rgba(21,43,68,0.08); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: var(--font-sans); color: var(--text);
+    background: var(--bg) fixed; padding: 12px 12px 104px; overflow-x: hidden;
+  }
+  .shell { max-width: 1140px; margin: 0 auto; }
+  .card {
+    background: var(--surface); backdrop-filter: blur(16px);
+    border: 1px solid var(--border); border-radius: 22px; padding: 16px;
+    margin-bottom: 12px; box-shadow: var(--shadow);
+  }
   .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .title { font-family: var(--font-display); font-weight: 800; margin: 0; }
   .sub { color: var(--sub); font-size: 0.82rem; }
   .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 14px; border-radius: 12px; border: 1px solid transparent; font-weight: 700; font-size: 0.83rem; cursor: pointer; }
-  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .stats-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .stat-box { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px; }
+  .stat-val { font-size: 1.15rem; font-weight: 800; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 14px; border-radius: 12px; border: 1px solid transparent;
+    font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: transform 0.14s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.52; cursor: not-allowed; }
   .btn-royal { background: linear-gradient(135deg, #2b7fd4, #1b7e59); color: #fff; }
   .btn-gold { background: linear-gradient(135deg, #e5b84f, #b88424); color: #fff; }
   .btn-emerald { background: #1b7e59; color: #fff; }
   .btn-soft { background: var(--surface-soft); color: var(--text); border-color: var(--border); }
   .btn-danger { background: var(--rose-bg); color: var(--rose); }
-  .input, .select, .textarea { width: 100%; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; }
+  .btn-sm { padding: 6px 11px; font-size: 0.76rem; border-radius: 10px; }
+  .input, .select, .textarea {
+    width: 100%; padding: 9px 12px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit;
+  }
   .field { margin-bottom: 10px; }
   .field label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--sub); margin-bottom: 4px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
-  .item-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 18px; padding: 12px; text-align: center; cursor: pointer; position: relative; }
-  .item-card img { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; border: 2px solid #d5a33b; }
-  .badge-retry { position: absolute; top: 8px; right: 8px; background: #fef0d5; color: #9c5700; border: 1px solid #e5b84f; border-radius: 999px; padding: 2px 8px; font-size: 0.7rem; font-weight: 800; }
-  .dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 60; display: flex; gap: 6px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 22px; padding: 6px; box-shadow: 0 14px 34px rgba(0,0,0,0.18); }
-  .dock button { border: none; background: transparent; color: var(--sub); font-weight: 700; padding: 8px 14px; border-radius: 16px; cursor: pointer; }
-  .dock button.active { background: #2b7fd4; color: #fff; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px;
+    border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border);
+    font-size: 0.74rem; font-weight: 700;
+  }
   .tab { display: none; }
-  .tab.active { display: block; }
-  .modal-backdrop { position: fixed; inset: 0; z-index: 120; background: rgba(11,27,48,0.65); display: none; align-items: center; justify-content: center; padding: 14px; }
+  .tab.active { display: block; animation: fadeIn 0.24s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* Museum Grid */
+  .wings { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; }
+  .item-card {
+    background: var(--surface); border: 1.5px solid var(--border); border-radius: 18px;
+    padding: 12px; text-align: center; cursor: pointer; position: relative;
+  }
+  .item-card img { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; border: 2.5px solid #d5a33b; }
+  .badge-top {
+    position: absolute; top: 8px; right: 8px; border-radius: 999px;
+    padding: 2px 8px; font-size: 0.68rem; font-weight: 800;
+  }
+  .badge-dup { left: 8px; right: auto; background: var(--rose-bg); color: var(--rose); border: 1px solid rgba(185,61,93,0.35); }
+  .badge-draft { background: var(--gold-bg); color: #9c5700; border: 1px solid #e5b84f; }
+
+  /* Spinner Wheel */
+  .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .wheel-stage { position: relative; width: 240px; height: 240px; }
+  .wheel-pointer {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    font-size: 1.6rem; z-index: 4; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.25));
+  }
+  .wheel-disc {
+    width: 100%; height: 100%; border-radius: 50%;
+    border: 5px solid #d5a33b; box-shadow: 0 12px 26px rgba(0,0,0,0.18);
+    background: conic-gradient(
+      #2b7fd4 0deg 60deg,
+      #1b7e59 60deg 120deg,
+      #e5b84f 120deg 180deg,
+      #6b48a8 180deg 240deg,
+      #b93d5d 240deg 300deg,
+      #25956b 300deg 360deg
+    );
+    transition: transform 3.1s cubic-bezier(0.16, 0.88, 0.22, 1);
+  }
+
+  /* Cell Map */
+  .cell-canvas-wrap {
+    position: relative; height: 320px; border-radius: 18px; overflow: hidden;
+    border: 1.5px solid var(--border-strong); background: radial-gradient(circle at 30% 30%, rgba(43,127,212,0.14), rgba(27,126,89,0.08));
+    touch-action: none;
+  }
+  canvas#cellCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+
+  /* Loot & Companion */
+  .loot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .loot-card { border: 1.5px solid var(--border); border-radius: 16px; padding: 12px; text-align: center; background: var(--surface); position: relative; }
+  .loot-new { position: absolute; top: 8px; right: 8px; background: #e5b84f; color: #152b44; font-size: 0.68rem; font-weight: 900; padding: 2px 7px; border-radius: 999px; }
+
+  /* Dock */
+  .dock-wrap { position: fixed; left: 0; right: 0; bottom: 10px; z-index: 60; display: flex; justify-content: center; padding: 0 8px; }
+  .dock {
+    display: flex; gap: 4px; overflow-x: auto; max-width: 100%;
+    background: var(--surface); backdrop-filter: blur(18px);
+    border: 1.5px solid var(--border-strong); border-radius: 22px; padding: 6px;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.18);
+  }
+  .dock button {
+    border: none; background: transparent; color: var(--sub); font-weight: 700;
+    font-size: 0.78rem; padding: 8px 11px; border-radius: 16px; cursor: pointer; white-space: nowrap;
+  }
+  .dock button.active { background: #2b7fd4; color: #fff; }
+
+  /* Modals & Toasts */
+  .modal-backdrop { position: fixed; inset: 0; z-index: 120; background: rgba(11,27,48,0.68); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 14px; }
   .modal-backdrop.open { display: flex; }
-  .modal { width: 100%; max-width: 540px; max-height: 88vh; overflow-y: auto; background: var(--surface); border: 1.5px solid var(--border); border-radius: 22px; padding: 18px; }
-  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -18px; background: var(--surface); padding: 10px 0 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  .modal { width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; background: var(--surface); border: 1.5px solid var(--border-strong); border-radius: 24px; padding: 18px; }
+  .modal.celebrate { border-color: #f2d586; box-shadow: 0 0 0 3px rgba(229,184,79,0.35), 0 24px 60px rgba(0,0,0,0.35); }
+  .modal.pulse-lock { animation: pulseGold 0.45s ease; }
+  @keyframes pulseGold { 0%,100% { box-shadow: 0 0 0 3px rgba(229,184,79,0.35); } 50% { box-shadow: 0 0 0 8px rgba(242,213,134,0.85); } }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -18px; background: var(--surface); padding: 10px 0 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; z-index: 4; }
   .modal-x { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--rose-bg); color: var(--rose); font-weight: 800; cursor: pointer; }
-  .toast-box { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: 6px; width: min(92vw, 420px); pointer-events: none; }
-  .toast { background: #10243d; color: #fff; border: 1px solid #f2d586; padding: 10px 14px; border-radius: 14px; font-size: 0.82rem; font-weight: 600; }
-  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.76rem; font-weight: 700; }
+  .toast-box { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: 7px; width: min(92vw, 460px); pointer-events: none; }
+  .toast {
+    pointer-events: auto; background: #10243d; color: #fff; border: 1.5px solid #f2d586;
+    padding: 10px 14px; border-radius: 15px; font-size: 0.82rem; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; overflow: hidden; position: relative;
+  }
+  .toast-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: #f2d586; transition: width 0.2s linear; }
+  .refresh-flash { animation: refreshPulse 0.6s ease; }
+  @keyframes refreshPulse { 0% { filter: brightness(1.22); transform: scale(0.992); } 100% { filter: brightness(1); transform: none; } }
 </style>
 </head>
 <body>
 <div class="toast-box" id="toastBox"></div>
-<div class="shell">
+<div class="shell" id="appShell">
   <div class="card topbar">
     <div>
-      <h2 class="title">FieldQuest RPG v3.1.4 Final</h2>
-      <div class="sub">Auto-Scan AI & Auto-Save + Silent Draft Fallback + Google Auth + IndexedDB v2 + Modal Fix + Safe Merge</div>
+      <h2 class="title">FieldQuest RPG v3.2 Complete</h2>
+      <div class="sub">Nhiệm vụ • Vòng quay • Chống trùng lặp • Xóa ảnh trùng • Giả Kim • Map Tế Bào • Loot & Linh thú • AI + Google</div>
     </div>
-    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-      <span class="pill" id="aiStatusPill">AI: Chế độ nháp</span>
-      <span class="pill" id="cloudStatusPill">Google: Chưa đăng nhập</span>
-      <button type="button" class="btn btn-soft" onclick="toggleTheme()">🌓 Nền</button>
+    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <span class="pill" id="aiPill">AI: Nháp</span>
+      <span class="pill" id="cloudPill">Google: Offline</span>
+      <button type="button" class="btn btn-soft btn-sm" id="fxToggleBtn" onclick="toggleFx()">✨ FX: Bật</button>
+      <button type="button" class="btn btn-soft btn-sm" onclick="refreshWorkspace()">🔄 Làm mới</button>
+      <button type="button" class="btn btn-soft btn-sm" onclick="toggleTheme()">🌓 Nền</button>
     </div>
   </div>
 
-  <!-- TAB 1: QUÉT AI & TỰ LƯU -->
+  <div class="stats-strip">
+    <div class="stat-box"><div class="sub">XP & Cấp</div><div class="stat-val" id="statXp">0 XP · Lv.1</div></div>
+    <div class="stat-box"><div class="sub">Thẻ Bảo tàng</div><div class="stat-val" id="statEntries">0</div></div>
+    <div class="stat-box"><div class="sub">Ảnh trùng phát hiện</div><div class="stat-val" id="statDups">0</div></div>
+    <div class="stat-box"><div class="sub">Combo / Vùng</div><div class="stat-val" id="statCombo">0/3 · Tân Hồng</div></div>
+  </div>
+
+  <!-- TAB 1: QUÉT & CHỐNG TRÙNG -->
   <section id="tab-scan" class="tab active">
     <div class="row">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
           <h3 class="title" style="font-size:1.05rem;">📸 Quét & Tự phân tích — Tự lưu</h3>
-          <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:700; cursor:pointer;">
-            <input type="checkbox" id="autoScanSaveToggle" checked onchange="saveAutoMode()" />
-            ⚡ Tự phân tích & tự lưu
+          <label class="pill" style="cursor:pointer;">
+            <input type="checkbox" id="autoScanToggle" checked onchange="saveMetaPrefs()" />
+            ⚡ Tự AI & Tự lưu
           </label>
         </div>
         <input type="file" id="photoInput" accept="image/*" capture="environment" onchange="onPhotoPick(event)" style="margin-bottom:10px;" />
-        <div id="previewWrap" style="text-align:center; margin-bottom:10px;">
-          <img id="previewImg" style="max-width:100%; max-height:260px; border-radius:14px; display:none;" alt="Preview" />
+        <div style="text-align:center; margin-bottom:10px;">
+          <img id="previewImg" style="max-width:100%; max-height:240px; border-radius:14px; display:none;" alt="Preview" />
         </div>
-        <div class="field">
-          <label for="scanHint">Gợi ý thêm cho AI</label>
-          <input id="scanHint" class="input" placeholder="VD: côn trùng trên lá, tờ tiền, hoa dại..." />
+        <div class="row" style="grid-template-columns:1fr 1fr;">
+          <div class="field"><label for="scanZone">Vùng / Địa điểm</label><input id="scanZone" class="input" value="Tân Hồng" /></div>
+          <div class="field"><label for="scanHint">Gợi ý AI</label><input id="scanHint" class="input" placeholder="VD: côn trùng, lá, hoa..." /></div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-royal" id="btnRunAi" onclick="runAiAnalysis({ silent: false })" disabled>✨ Phân tích AI thủ công</button>
+          <button type="button" class="btn btn-royal" id="btnRunAi" onclick="runAiAnalysis({ silent: false })" disabled>✨ Phân tích AI</button>
           <button type="button" class="btn btn-gold" onclick="exportBackupJson()">⬇️ Xuất JSON</button>
-          <button type="button" class="btn btn-emerald" onclick="document.getElementById('mergeInput').click()">🧬 Gộp JSON cũ+mới</button>
+          <button type="button" class="btn btn-emerald" onclick="document.getElementById('mergeInput').click()">🧬 Gộp JSON</button>
           <input type="file" id="mergeInput" accept="application/json" style="display:none;" onchange="mergeBackupJson(event)" />
         </div>
-        <div class="sub" id="pipelineStatus" style="margin-top:8px;">Sẵn sàng chụp/chọn ảnh (không chặn mở app nếu chưa có API key).</div>
+        <div class="sub" id="dupAlert" style="margin-top:8px;">Hệ thống chống trùng lặp: sẵn sàng so khớp dHash + tên/vùng.</div>
       </div>
 
       <div class="card">
-        <h3 class="title" style="font-size:1.05rem; margin-bottom:8px;">🧾 Kết quả nhận diện</h3>
+        <h3 class="title" style="font-size:1.05rem; margin-bottom:8px;">🧾 Kết quả & Lưu thẻ</h3>
         <div class="field"><label for="resTitle">Tên gọi</label><input id="resTitle" class="input" /></div>
-        <div class="field"><label for="resCat">Danh mục</label><input id="resCat" class="input" value="Đời sống" /></div>
-        <div class="field"><label for="resRarity">Độ hiếm</label>
-          <select id="resRarity" class="select">
-            <option>Common</option><option>Uncommon</option><option>Rare</option><option>Epic</option><option>Legendary</option>
-          </select>
+        <div class="row" style="grid-template-columns:1fr 1fr;">
+          <div class="field"><label for="resCat">Danh mục</label><input id="resCat" class="input" value="Thực vật" /></div>
+          <div class="field"><label for="resRarity">Độ hiếm</label>
+            <select id="resRarity" class="select">
+              <option>Common</option><option>Uncommon</option><option>Rare</option><option>Epic</option><option>Legendary</option>
+            </select>
+          </div>
         </div>
         <div class="field"><label for="resNote">Ghi chú</label><textarea id="resNote" class="textarea" rows="2"></textarea></div>
-        <button type="button" class="btn btn-emerald" style="width:100%;" onclick="saveEntry({ manual: true })">💾 Lưu thẻ hiện tại</button>
+        <button type="button" class="btn btn-emerald" style="width:100%;" onclick="saveEntry({ manual: true })">💾 Lưu thẻ & Cho Linh thú ăn</button>
       </div>
     </div>
   </section>
 
-  <!-- TAB 2: BẢO TÀNG -->
+  <!-- TAB 2: NHIỆM VỤ & VÒNG QUAY -->
+  <section id="tab-quests" class="tab">
+    <div class="row">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 class="title" style="font-size:1.05rem;">🎯 3 Nhiệm vụ khám phá gợi ý</h3>
+          <button type="button" class="btn btn-soft btn-sm" onclick="rerollQuests()">🎲 Đổi quest</button>
+        </div>
+        <div id="questsBox"></div>
+      </div>
+      <div class="card wheel-wrap">
+        <h3 class="title" style="font-size:1.05rem;">🎡 Vòng quay Buff & Loot</h3>
+        <div class="wheel-stage">
+          <div class="wheel-pointer">▼</div>
+          <div class="wheel-disc" id="wheelDisc"></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+          <button type="button" class="btn btn-gold" id="btnSpin" onclick="spinWheel()">🎡 Quay ngay (+XP / Loot)</button>
+          <button type="button" class="btn btn-soft" onclick="triggerCelebrate('Buff Đã Kích Hoạt', 'Bạn nhận +25 XP và hiệu ứng ánh sáng!', null, true)">🎉 Test Chúc mừng</button>
+        </div>
+        <div class="sub" id="wheelResult">Chưa quay lượt nào hôm nay.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BẢO TÀNG & XÓA ẢNH TRÙNG -->
   <section id="tab-museum" class="tab">
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-        <h3 class="title" style="font-size:1.05rem;">🏛️ Bộ sưu tập (<span id="entryCount">0</span> thẻ)</h3>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <button type="button" class="btn btn-soft" onclick="retryPendingAi()">🔄 Thử lại AI cho thẻ nháp</button>
-          <span class="sub">Chạm vào thẻ để xem — ✕, Đóng hoặc Esc</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <h3 class="title" style="font-size:1.05rem;">🏛️ Bảo tàng (<span id="museumCount">0</span> thẻ)</h3>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-danger btn-sm" onclick="deleteDuplicatePhotos()">🧹 Xóa ảnh trùng</button>
+          <button type="button" class="btn btn-soft btn-sm" onclick="retryPendingAi()">🔄 Thử lại AI nháp</button>
+          <button type="button" class="btn btn-soft btn-sm" onclick="restoreSnapshot()">⏪ Hoàn tác Snapshot</button>
         </div>
+      </div>
+      <div class="wings" id="wingTabs"></div>
+      <div class="row" style="grid-template-columns:2fr 1fr; margin-bottom:10px;">
+        <input id="searchInput" class="input" placeholder="Tìm tên, vùng, ghi chú..." oninput="renderMuseum()" />
+        <select id="filterDup" class="select" onchange="renderMuseum()">
+          <option value="all">Tất cả thẻ</option>
+          <option value="dup">Chỉ ảnh trùng</option>
+          <option value="draft">Chỉ nháp AI</option>
+        </select>
       </div>
       <div class="grid" id="museumGrid"></div>
     </div>
   </section>
 
-  <!-- TAB 3: AI & ĐĂNG NHẬP GOOGLE -->
+  <!-- TAB 4: GIẢ KIM & MAP TẾ BÀO -->
+  <section id="tab-alchemy" class="tab">
+    <div class="row">
+      <div class="card">
+        <h3 class="title" style="font-size:1.05rem; margin-bottom:8px;">⚗️ Giả Kim (Tách biệt khỏi Bảo tàng thật)</h3>
+        <div class="row" style="grid-template-columns:1fr 1fr;">
+          <div class="field"><label for="alcA">Nguyên liệu A</label><input id="alcA" class="input" placeholder="VD: Lá sen" /></div>
+          <div class="field"><label for="alcB">Nguyên liệu B</label><input id="alcB" class="input" placeholder="VD: Sương sớm" /></div>
+        </div>
+        <button type="button" class="btn btn-royal" onclick="runAlchemy()">🧪 Chế tác giả lập</button>
+        <div class="sub" id="alcOutput" style="margin-top:10px;">Tối đa 5 lần/ngày · Fallback offline tự động.</div>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 class="title" style="font-size:1.05rem;">🧬 Map Tế Bào (Kéo rê / Zoom)</h3>
+          <button type="button" class="btn btn-soft btn-sm" onclick="resetCellView()">Reset góc nhìn</button>
+        </div>
+        <div class="cell-canvas-wrap"><canvas id="cellCanvas"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: TÚI LOOT & LINH THÚ -->
+  <section id="tab-loot" class="tab">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div>
+          <h3 class="title" style="font-size:1.05rem;">🎒 Túi Loot & Linh thú</h3>
+          <div class="sub" id="companionStatus">Linh thú: Dormant · Đang đeo: Mặc định</div>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" id="btnUnequip" onclick="unequipAvatar()">↩️ Tháo về mặc định</button>
+      </div>
+      <div class="loot-grid" id="lootGrid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 6: AI & GOOGLE -->
   <section id="tab-auth" class="tab">
     <div class="row">
       <div class="card">
-        <h3 class="title" style="font-size:1.05rem; margin-bottom:8px;">🤖 Gemini AI (Tùy chọn — lưu 1 lần)</h3>
-        <div class="field"><label for="apiKeyInput">API Key (hoặc để trống để lưu nháp cục bộ)</label><input id="apiKeyInput" type="password" class="input" placeholder="AIzaSy..." /></div>
-        <div class="field"><label for="modelInput">Model / Endpoint Proxy</label><input id="modelInput" class="input" value="gemini-2.5-flash-lite" /></div>
-        <div class="field"><label for="proxyUrlInput">Proxy URL (tùy chọn — bỏ qua dán key trên thiết bị khác)</label><input id="proxyUrlInput" class="input" placeholder="https://your-worker.example.com/analyze" /></div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-royal" onclick="saveAiConfig()">💾 Lưu cấu hình AI</button>
-          <button type="button" class="btn btn-danger" onclick="clearAiConfig()">🗑️ Xóa key</button>
-        </div>
+        <h3 class="title" style="font-size:1.05rem; margin-bottom:8px;">🤖 Gemini AI / Proxy (Tùy chọn)</h3>
+        <div class="field"><label for="apiKeyInput">API Key</label><input id="apiKeyInput" type="password" class="input" placeholder="AIzaSy..." /></div>
+        <div class="field"><label for="modelInput">Model</label><input id="modelInput" class="input" value="gemini-2.5-flash-lite" /></div>
+        <div class="field"><label for="proxyUrlInput">Proxy URL</label><input id="proxyUrlInput" class="input" placeholder="https://..." /></div>
+        <button type="button" class="btn btn-royal" onclick="saveAiConfig()">💾 Lưu AI</button>
       </div>
-
       <div class="card">
-        <h3 class="title" style="font-size:1.05rem; margin-bottom:8px;">☁️ Đăng nhập Google & Đồng bộ Cloud</h3>
-        <div class="field"><label for="fbConfigInput">Firebase Web Config JSON</label><textarea id="fbConfigInput" class="textarea" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea></div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-soft" onclick="saveFbConfig()">💾 Lưu Config</button>
-          <button type="button" class="btn btn-royal" id="btnGoogleLogin" onclick="googleSignIn()">🔐 Đăng nhập Google</button>
-          <button type="button" class="btn btn-emerald" id="btnCloudPush" onclick="cloudPush()" style="display:none;">⬆️ Đẩy Cloud</button>
-          <button type="button" class="btn btn-gold" id="btnCloudPull" onclick="cloudPull()" style="display:none;">⬇️ Kéo Cloud</button>
-          <button type="button" class="btn btn-danger" id="btnGoogleLogout" onclick="googleSignOut()" style="display:none;">🚪 Đăng xuất</button>
+        <h3 class="title" style="font-size:1.05rem; margin-bottom:8px;">☁️ Firebase Google Auth</h3>
+        <div class="field"><label for="fbConfigInput">Firebase Config JSON</label><textarea id="fbConfigInput" class="textarea" rows="3"></textarea></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-soft btn-sm" onclick="saveFbConfig()">💾 Lưu</button>
+          <button type="button" class="btn btn-royal btn-sm" id="btnLogin" onclick="googleSignIn()">🔐 Đăng nhập Google</button>
+          <button type="button" class="btn btn-emerald btn-sm" id="btnPush" onclick="cloudPush()" style="display:none;">⬆️ Đẩy</button>
+          <button type="button" class="btn btn-gold btn-sm" id="btnPull" onclick="cloudPull()" style="display:none;">⬇️ Kéo</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnLogout" onclick="googleSignOut()" style="display:none;">🚪 Thoát</button>
         </div>
         <div class="sub" id="cloudMsg" style="margin-top:8px;">Chưa đăng nhập Google.</div>
       </div>
@@ -172,21 +349,43 @@
   </section>
 </div>
 
-<div class="dock">
-  <button type="button" class="active" data-tab="scan" onclick="switchTab('scan')">📸 Quét AI</button>
-  <button type="button" data-tab="museum" onclick="switchTab('museum')">🏛️ Bảo tàng</button>
-  <button type="button" data-tab="auth" onclick="switchTab('auth')">🔐 AI & Google</button>
+<div class="dock-wrap">
+  <nav class="dock">
+    <button type="button" class="active" data-tab="scan" onclick="switchTab('scan')">📸 Quét</button>
+    <button type="button" data-tab="quests" onclick="switchTab('quests')">🎯 Quest & Quay</button>
+    <button type="button" data-tab="museum" onclick="switchTab('museum')">🏛️ Bảo tàng</button>
+    <button type="button" data-tab="alchemy" onclick="switchTab('alchemy')">⚗️ Giả Kim & Map</button>
+    <button type="button" data-tab="loot" onclick="switchTab('loot')">🎒 Loot</button>
+    <button type="button" data-tab="auth" onclick="switchTab('auth')">🔐 AI/Cloud</button>
+  </nav>
 </div>
 
-<div class="modal-backdrop" id="detailModal" onclick="if(event.target===this) closeDetail()">
+<!-- DETAIL MODAL -->
+<div class="modal-backdrop" id="detailModal" onclick="if(event.target===this) closeDetailModal()">
   <div class="modal" role="dialog" aria-modal="true">
     <div class="modal-head">
       <strong id="detailTitle">Chi tiết</strong>
-      <button type="button" class="modal-x" aria-label="Đóng" onclick="closeDetail()">✕</button>
+      <button type="button" class="modal-x" onclick="closeDetailModal()">✕</button>
     </div>
     <div id="detailBody"></div>
-    <div style="margin-top:14px; text-align:right;">
-      <button type="button" class="btn btn-soft" onclick="closeDetail()">Đóng khung</button>
+    <div style="margin-top:14px; display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+      <button type="button" class="btn btn-gold btn-sm" id="btnAddAfter">➕ Thêm mốc Before/After</button>
+      <button type="button" class="btn btn-danger btn-sm" id="btnDeleteEntry">🗑️ Xóa thẻ</button>
+      <button type="button" class="btn btn-soft btn-sm" onclick="closeDetailModal()">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- CELEBRATE MODAL -->
+<div class="modal-backdrop" id="celebrateModal" onclick="if(event.target===this) pulseCelebrateLock()">
+  <div class="modal celebrate" id="celebrateCard" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <strong id="celTitle">🎉 Chúc mừng!</strong>
+      <button type="button" class="modal-x" onclick="closeCelebrateModal()">✕</button>
+    </div>
+    <div id="celBody" style="text-align:center;"></div>
+    <div style="margin-top:14px; text-align:center;">
+      <button type="button" class="btn btn-gold" onclick="closeCelebrateModal()">Nhận & Tiếp tục</button>
     </div>
   </div>
 </div>
@@ -194,39 +393,158 @@
 <script>
 const DB_NAME = 'FieldQuestRPG_v3_DB';
 const DB_VER = 2;
-let db = null, currentPhoto = null, entries = [];
-let fbAuth = null, fbDb = null, fbUser = null, fbLoaded = false;
+const WINGS = ['Tất cả', 'Sinh học', 'Ẩm thực', 'Hiện tượng', 'Đời sống'];
+const LOOT_ITEMS = [
+  { id: 'lens', name: 'Kính Lúp Cổ', icon: '🔍', perk: 'Quest bias' },
+  { id: 'compass', name: 'La Bàn Vùng', icon: '🧭', perk: 'Gom địa điểm' },
+  { id: 'lantern', name: 'Đèn Lồng Đêm', icon: '🏮', perk: '+10% XP tối' },
+  { id: 'crown', name: 'Vương Miện Săn', icon: '👑', perk: 'Aura vàng' }
+];
+const QUEST_POOL = [
+  'Chụp 1 côn trùng hoặc bọ trên lá',
+  'Ghi lại 1 loài hoa/cây quanh vườn',
+  'Bắt 1 khoảnh khắc mây trời hoặc ánh sáng',
+  'Lưu 1 món ăn/thức uống đời sống',
+  'Tìm 1 chi tiết có kết cấu lạ (vỏ cây, rêu, đá)'
+];
+
+let db = null, currentPhoto = null, currentHash = '', activeWing = 'Tất cả', activeDetailId = null;
+let entries = [], quests = [], xpLogs = [], pixelDrops = [], snapshotEntries = null;
+let meta = { key: 'profile', xp: 0, avatarName: '', activeLootHighlightName: '', companionFeed: [], alchemyDaily: { date: '', count: 0 }, fxEnabled: true, autoScan: true, combo: 0 };
+let undoStack = [], activeUndoTimer = null, lastCelebrateLockMsg = 0;
 let scanSeq = 0, activeBatchId = null, isSavingBatch = false, cloudSyncTimer = null;
 const pendingCloudIds = new Set();
+let fbAuth = null, fbDb = null, fbUser = null, fbLoaded = false;
+let cellCam = { x: 0, y: 0, zoom: 1, drag: false, lx: 0, ly: 0 };
 
-function toast(m) {
-  const b = document.getElementById('toastBox');
-  const d = document.createElement('div'); d.className = 'toast'; d.textContent = m;
-  b.appendChild(d); setTimeout(() => d.remove(), 3200);
-}
-function setPipelineStatus(text) {
-  const el = document.getElementById('pipelineStatus');
-  if (el) el.textContent = text;
-}
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function playSfx(type = 'ding') {
+  if (!meta.fxEnabled) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type = type === 'win' ? 'triangle' : 'sine';
+    o.frequency.value = type === 'win' ? 660 : 520;
+    g.gain.setValueAtTime(0.06, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.24);
+  } catch {}
+}
+
+function showUndoToast(label, prevXp, entryId) {
+  if (activeUndoTimer) { clearInterval(activeUndoTimer.iv); activeUndoTimer.el.remove(); activeUndoTimer = null; }
+  undoStack.unshift({ label, prevXp, entryId, ts: Date.now() });
+  undoStack = undoStack.slice(0, 5);
+
+  const box = document.getElementById('toastBox');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  let left = 6.0, paused = false;
+  el.innerHTML = `<span>${esc(label)}</span><span style="display:flex;gap:6px;align-items:center;"><button class="btn btn-gold btn-sm" id="undoBtn">Hoàn tác (<span id="undoSec">6.0</span>s)</button><button class="modal-x" style="width:26px;height:26px;" id="undoX">✕</button></span><div class="toast-bar" id="undoBar" style="width:100%"></div>`;
+  box.appendChild(el);
+  el.onmouseenter = () => paused = true;
+  el.onmouseleave = () => paused = false;
+
+  const cleanup = () => { if (activeUndoTimer) { clearInterval(activeUndoTimer.iv); activeUndoTimer = null; } el.remove(); };
+  el.querySelector('#undoX').onclick = cleanup;
+  el.querySelector('#undoBtn').onclick = async () => {
+    const last = undoStack.shift();
+    if (last) {
+      meta.xp = last.prevXp;
+      await idbPut('meta', meta);
+      updateStats();
+      toast('Đã hoàn tác XP gần nhất.');
+    }
+    cleanup();
+  };
+  const iv = setInterval(() => {
+    if (paused) return;
+    left = Math.max(0, left - 0.2);
+    const secEl = el.querySelector('#undoSec'); if (secEl) secEl.textContent = left.toFixed(1);
+    const barEl = el.querySelector('#undoBar'); if (barEl) barEl.style.width = (left / 6 * 100) + '%';
+    if (left <= 0) cleanup();
+  }, 200);
+  activeUndoTimer = { el, iv };
+}
+
+function toast(msg) {
+  const box = document.getElementById('toastBox');
+  const el = document.createElement('div'); el.className = 'toast';
+  el.innerHTML = `<span>${esc(msg)}</span>`;
+  box.appendChild(el); setTimeout(() => el.remove(), 3000);
+}
+
+function toggleFx() {
+  meta.fxEnabled = !meta.fxEnabled;
+  document.getElementById('fxToggleBtn').textContent = meta.fxEnabled ? '✨ FX: Bật' : '🔇 FX: Tắt';
+  idbPut('meta', meta);
+}
 function toggleTheme() {
   const cur = document.documentElement.getAttribute('data-theme') || 'day';
   document.documentElement.setAttribute('data-theme', cur === 'day' ? 'night' : 'day');
 }
-function switchTab(t) {
-  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
-  document.getElementById('tab-' + t)?.classList.add('active');
-  document.querySelectorAll('.dock button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+function refreshWorkspace() {
+  const shell = document.getElementById('appShell');
+  shell.classList.remove('refresh-flash'); void shell.offsetWidth; shell.classList.add('refresh-flash');
+  playSfx('ding');
+  reloadAll().then(() => toast('🔄 Đã làm mới giao diện & dữ liệu.'));
 }
-function closeDetail() { document.getElementById('detailModal').classList.remove('open'); }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
 
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + tab)?.classList.add('active');
+  document.querySelectorAll('.dock button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  if (tab === 'alchemy') renderCellMap();
+  if (tab === 'loot') renderLoot();
+}
+
+/* Single Esc listener */
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const det = document.getElementById('detailModal');
+  if (det.classList.contains('open')) { closeDetailModal(); return; }
+  const cel = document.getElementById('celebrateModal');
+  if (cel.classList.contains('open')) { pulseCelebrateLock(); return; }
+  if (activeUndoTimer) { activeUndoTimer.el.querySelector('#undoX')?.click(); }
+});
+
+function closeDetailModal() { document.getElementById('detailModal').classList.remove('open'); activeDetailId = null; }
+function closeCelebrateModal() { document.getElementById('celebrateModal').classList.remove('open'); }
+function pulseCelebrateLock() {
+  const card = document.getElementById('celebrateCard');
+  card.classList.remove('pulse-lock'); void card.offsetWidth; card.classList.add('pulse-lock');
+  const now = Date.now();
+  if (now - lastCelebrateLockMsg > 2200) { lastCelebrateLockMsg = now; toast('Bấm "Nhận & Tiếp tục" hoặc ✕ để đóng khung chúc mừng.'); }
+}
+
+function triggerCelebrate(title, desc, lootItem = null, openLootAfter = false) {
+  playSfx('win');
+  document.getElementById('celTitle').textContent = title;
+  document.getElementById('celBody').innerHTML = `<div style="font-size:3rem;">${lootItem ? lootItem.icon : '🏆'}</div><h3 style="margin:8px 0 4px;">${esc(title)}</h3><p class="sub">${esc(desc)}</p>`;
+  const modal = document.getElementById('celebrateModal');
+  modal.dataset.openLootAfter = openLootAfter ? '1' : '0';
+  modal.classList.add('open');
+  const origClose = closeCelebrateModal;
+  window.closeCelebrateModal = () => {
+    const goLoot = modal.dataset.openLootAfter === '1';
+    modal.classList.remove('open');
+    if (goLoot) {
+      switchTab('loot');
+      setTimeout(() => document.querySelector('.loot-card[data-highlight="1"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+    }
+    window.closeCelebrateModal = origClose;
+  };
+}
+
+/* IndexedDB v2 */
 function openDB() {
   return new Promise((res, rej) => {
     const req = indexedDB.open(DB_NAME, DB_VER);
     req.onupgradeneeded = e => {
       const idb = e.target.result;
-      ['entries','quests','meta','categories','videos'].forEach(s => { if (!idb.objectStoreNames.contains(s)) idb.createObjectStore(s, { keyPath: 'id' }); });
+      ['entries','quests','meta','categories','videos','xpLogs','pixelDrops'].forEach(s => {
+        if (!idb.objectStoreNames.contains(s)) idb.createObjectStore(s, { keyPath: 'id' });
+      });
     };
     req.onsuccess = () => res(req.result);
     req.onerror = () => rej(req.error);
@@ -234,30 +552,59 @@ function openDB() {
 }
 function idbGetAll(store) {
   return new Promise((res, rej) => {
+    if (!db.objectStoreNames.contains(store)) return res([]);
     const tx = db.transaction(store, 'readonly').objectStore(store).getAll();
     tx.onsuccess = () => res(tx.result || []); tx.onerror = () => rej(tx.error);
   });
 }
 function idbPut(store, val) {
   return new Promise((res, rej) => {
+    if (!db.objectStoreNames.contains(store)) return res();
     const tx = db.transaction(store, 'readwrite').objectStore(store).put(val);
     tx.onsuccess = () => res(); tx.onerror = () => rej(tx.error);
   });
 }
+function idbDelete(store, id) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite').objectStore(store).delete(id);
+    tx.onsuccess = () => res(); tx.onerror = () => rej(tx.error);
+  });
+}
 
-function compressImageToDataUrl(file, maxDim = 768, quality = 0.8) {
+/* dHash for duplicate photo detection */
+function computeDHashFromImg(img) {
+  const c = document.createElement('canvas'); c.width = 9; c.height = 8;
+  const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 9, 8);
+  const d = ctx.getImageData(0, 0, 9, 8).data;
+  let bits = '';
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      const i1 = (y * 9 + x) * 4, i2 = (y * 9 + x + 1) * 4;
+      const g1 = d[i1]*0.3 + d[i1+1]*0.59 + d[i1+2]*0.11;
+      const g2 = d[i2]*0.3 + d[i2+1]*0.59 + d[i2+2]*0.11;
+      bits += g1 > g2 ? '1' : '0';
+    }
+  }
+  return bits;
+}
+function hamming(a, b) {
+  if (!a || !b || a.length !== b.length) return 99;
+  let diff = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diff++;
+  return diff;
+}
+
+function compressAndHash(file) {
   return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onerror = () => reject(r.error);
+    const r = new FileReader(); r.onerror = () => reject(r.error);
     r.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Không đọc được ảnh'));
+      const img = new Image(); img.onerror = () => reject(new Error('Lỗi đọc ảnh'));
       img.onload = () => {
+        const dHash = computeDHashFromImg(img);
         const c = document.createElement('canvas');
-        const s = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const s = Math.min(1, 768 / Math.max(img.width, img.height));
         c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL('image/jpeg', quality));
+        resolve({ dataUrl: c.toDataURL('image/jpeg', 0.8), dHash });
       };
       img.src = r.result;
     };
@@ -265,53 +612,39 @@ function compressImageToDataUrl(file, maxDim = 768, quality = 0.8) {
   });
 }
 
-function saveAutoMode() {
-  const checked = document.getElementById('autoScanSaveToggle')?.checked ?? true;
-  localStorage.setItem('fq_auto_scan_save', checked ? '1' : '0');
+function findDuplicateEntry(dHash, title) {
+  const norm = (title || '').trim().toLowerCase();
+  for (const e of entries) {
+    if (e.dHash && dHash && hamming(e.dHash, dHash) <= 6) return e;
+    if (norm && (e.title || '').trim().toLowerCase() === norm) return e;
+  }
+  return null;
 }
 
 async function onPhotoPick(ev) {
-  const file = ev.target.files?.[0];
-  if (!file) return;
-  const seq = ++scanSeq;
-  activeBatchId = 'e_' + Date.now() + '_' + seq;
-  isSavingBatch = false;
-
-  setPipelineStatus('⏳ Đang nén ảnh...');
-  const dataUrl = await compressImageToDataUrl(file, 768, 0.8);
+  const file = ev.target.files?.[0]; if (!file) return;
+  const seq = ++scanSeq; activeBatchId = 'e_' + Date.now() + '_' + seq; isSavingBatch = false;
+  const { dataUrl, dHash } = await compressAndHash(file);
   if (seq !== scanSeq) return;
+  currentPhoto = { dataUrl, base64: dataUrl.split(',')[1], dHash };
+  const pv = document.getElementById('previewImg'); pv.src = dataUrl; pv.style.display = 'inline-block';
+  document.getElementById('btnRunAi').disabled = false;
 
-  currentPhoto = { dataUrl, base64: dataUrl.split(',')[1] };
-  const pv = document.getElementById('previewImg');
-  pv.src = dataUrl; pv.style.display = 'inline-block';
-
-  const autoMode = document.getElementById('autoScanSaveToggle')?.checked ?? true;
-  if (!autoMode) {
-    document.getElementById('btnRunAi').disabled = false;
-    setPipelineStatus('Đã nạp ảnh. Bấm "Phân tích AI thủ công" hoặc lưu trực tiếp.');
+  const dup = findDuplicateEntry(dHash, document.getElementById('resTitle').value);
+  const alertEl = document.getElementById('dupAlert');
+  if (dup) {
+    alertEl.innerHTML = `⚠️ <strong>Phát hiện trùng lặp</strong> với thẻ "<em>${esc(dup.title)}</em>". Đã chặn lưu trùng tự động — bấm Lưu thủ công nếu vẫn muốn giữ.`;
     return;
   }
+  alertEl.textContent = '✅ Ảnh mới, chưa trùng trong Bảo tàng.';
 
-  setPipelineStatus('✨ Đang kiểm tra AI / lưu nháp tự động...');
-  const aiResult = await runAiAnalysis({ silent: true, seq });
-  if (seq !== scanSeq) return;
-
-  if (aiResult) {
-    await saveEntry({ batchId: activeBatchId, override: { ...aiResult, needsAiRetry: false } });
-    setPipelineStatus(`✅ Đã tự phân tích & tự lưu: ${aiResult.title}`);
-  } else {
-    const draftTitle = file.name.replace(/\.[^.]+$/, '') || 'Mẫu nháp';
+  if (meta.autoScan) {
+    const ai = await runAiAnalysis({ silent: true, seq });
+    if (seq !== scanSeq) return;
     await saveEntry({
       batchId: activeBatchId,
-      override: {
-        title: draftTitle,
-        category: document.getElementById('resCat').value || 'Đời sống',
-        rarity: 'Common',
-        note: 'Lưu nháp cục bộ (chưa cấu hình AI/Proxy hoặc đang offline).',
-        needsAiRetry: true
-      }
+      override: ai ? { ...ai, needsAiRetry: false } : { title: file.name.replace(/\.[^.]+$/, ''), category: 'Đời sống', rarity: 'Common', note: 'Nháp cục bộ (chờ AI)', needsAiRetry: true }
     });
-    setPipelineStatus('💾 Đã lưu nháp cục bộ (không chặn thao tác).');
   }
   ev.target.value = '';
 }
@@ -320,78 +653,39 @@ async function runAiAnalysis(opts = {}) {
   const proxyUrl = (localStorage.getItem('fq_proxy_url') || '').trim();
   const key = (localStorage.getItem('fq_api_key') || '').trim();
   const model = (localStorage.getItem('fq_model') || 'gemini-2.5-flash-lite').trim();
-  const seq = opts.seq ?? scanSeq;
-  if (!currentPhoto) return null;
-  if (!proxyUrl && !key) {
-    if (!opts.silent) { toast('Chưa có API Key/Proxy — lưu nháp cục bộ vẫn hoạt động bình thường.'); }
+  if (!currentPhoto || (!proxyUrl && !key)) {
+    if (!opts.silent) toast('Chưa cấu hình AI/Proxy — lưu nháp vẫn hoạt động.');
     return null;
   }
-
-  const btn = document.getElementById('btnRunAi');
-  btn.disabled = true; btn.textContent = '⏳ Đang phân tích...';
+  const btn = document.getElementById('btnRunAi'); btn.disabled = true; btn.textContent = '⏳ AI...';
   try {
-    const prompt = 'Nhận diện ảnh này bằng tiếng Việt, trả JSON gồm {"title":"","category":"","rarity":"Common|Uncommon|Rare|Epic|Legendary","note":""}. Gợi ý: ' + (document.getElementById('scanHint').value || '');
-    let parsed = null;
+    const prompt = 'Nhận diện ảnh bằng tiếng Việt, trả JSON {"title":"","category":"Sinh học|Ẩm thực|Hiện tượng|Đời sống","rarity":"Common|Uncommon|Rare|Epic|Legendary","note":""}. Gợi ý: ' + (document.getElementById('scanHint').value || '');
+    let parsed;
     if (proxyUrl) {
-      const res = await fetch(proxyUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, prompt, imageBase64: currentPhoto.base64, mimeType: 'image/jpeg' })
-      });
-      if (!res.ok) throw new Error('Proxy HTTP ' + res.status);
-      parsed = await res.json();
+      const r = await fetch(proxyUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, prompt, imageBase64: currentPhoto.base64, mimeType: 'image/jpeg' }) });
+      parsed = await r.json();
     } else {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [
-            { text: prompt },
-            { inline_data: { mime_type: 'image/jpeg', data: currentPhoto.base64 } }
-          ]}],
-          generationConfig: { responseMimeType: 'application/json' }
-        })
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: currentPhoto.base64 } }] }], generationConfig: { responseMimeType: 'application/json' } })
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
+      const data = await r.json();
       const txt = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '{}';
       parsed = JSON.parse(txt.replace(/^```json\s*/i,'').replace(/```\s*$/i,''));
     }
-    if (seq !== scanSeq) return null;
-    const out = {
-      title: parsed.title || 'Mẫu mới',
-      category: parsed.category || 'Đời sống',
-      rarity: ['Common','Uncommon','Rare','Epic','Legendary'].includes(parsed.rarity) ? parsed.rarity : 'Common',
-      note: parsed.note || ''
-    };
-    document.getElementById('resTitle').value = out.title;
-    document.getElementById('resCat').value = out.category;
-    document.getElementById('resRarity').value = out.rarity;
-    document.getElementById('resNote').value = out.note;
+    if (opts.seq !== undefined && opts.seq !== scanSeq) return null;
+    document.getElementById('resTitle').value = parsed.title || 'Mẫu mới';
+    document.getElementById('resCat').value = parsed.category || 'Đời sống';
+    if (parsed.rarity) document.getElementById('resRarity').value = parsed.rarity;
+    document.getElementById('resNote').value = parsed.note || '';
     if (!opts.silent) toast('AI đã nhận diện xong.');
-    return out;
+    return parsed;
   } catch (e) {
     if (!opts.silent) toast('Lỗi AI: ' + e.message);
     return null;
   } finally {
-    btn.disabled = !currentPhoto;
-    btn.textContent = '✨ Phân tích AI thủ công';
+    btn.disabled = !currentPhoto; btn.textContent = '✨ Phân tích AI';
   }
-}
-
-function queueCloudPush(id) {
-  if (!fbUser || !fbDb || !id) return;
-  pendingCloudIds.add(id);
-  clearTimeout(cloudSyncTimer);
-  cloudSyncTimer = setTimeout(async () => {
-    const ids = Array.from(pendingCloudIds);
-    pendingCloudIds.clear();
-    for (const eid of ids) {
-      const item = entries.find(x => x.id === eid);
-      if (item) await fbDb.collection('users').doc(fbUser.uid).collection('entries').doc(item.id).set(item);
-    }
-    toast(`☁️ Đã đồng bộ ${ids.length} thẻ mới lên Cloud.`);
-  }, 2200);
 }
 
 async function saveEntry(opts = {}) {
@@ -401,117 +695,272 @@ async function saveEntry(opts = {}) {
   try {
     const ov = opts.override || {};
     const item = {
-      id,
-      createdAt: Date.now(),
-      title: (ov.title ?? document.getElementById('resTitle').value ?? 'Thẻ mới').trim(),
-      category: (ov.category ?? document.getElementById('resCat').value ?? 'Đời sống').trim(),
+      id, createdAt: Date.now(),
+      title: (ov.title ?? document.getElementById('resTitle').value ?? 'Thẻ mới').trim() || 'Thẻ mới',
+      category: (ov.category ?? document.getElementById('resCat').value ?? 'Đời sống').trim() || 'Đời sống',
       rarity: ov.rarity ?? document.getElementById('resRarity').value ?? 'Common',
       short_note: (ov.note ?? document.getElementById('resNote').value ?? '').trim(),
+      zone: (document.getElementById('scanZone').value || 'Tân Hồng').trim(),
+      dHash: currentPhoto?.dHash || '',
       needsAiRetry: Boolean(ov.needsAiRetry),
+      updates: [],
       photo_thumb: currentPhoto?.dataUrl || ''
     };
     await idbPut('entries', item);
-    await reloadEntries();
+    if (!meta.companionFeed.includes(item.id)) meta.companionFeed.push(item.id);
+    const prevXp = meta.xp || 0;
+    const bonus = (meta.avatarName === 'lantern' && new Date().getHours() >= 18) ? 22 : 20;
+    meta.xp = prevXp + bonus;
+    meta.combo = (meta.combo || 0) + 1;
+    await idbPut('meta', meta);
+    await idbPut('xpLogs', { id: 'xp_' + Date.now(), delta: bonus, reason: 'Lưu thẻ ' + item.title, createdAt: Date.now() });
+    await reloadAll();
     queueCloudPush(item.id);
-    toast(item.needsAiRetry ? 'Đã lưu nháp cục bộ.' : `Đã lưu: ${item.title}`);
-  } finally {
-    isSavingBatch = false;
+    showUndoToast(`+${bonus} XP · Đã lưu "${item.title}"`, prevXp, item.id);
+    if (meta.combo >= 3) {
+      meta.combo = 0; await idbPut('meta', meta);
+      triggerCelebrate('Combo 3 Món Hoàn Tất!', 'Thưởng thêm +30 XP cho chuỗi săn ảnh.', null, false);
+    }
+  } finally { isSavingBatch = false; }
+}
+
+async function deleteDuplicatePhotos() {
+  snapshotEntries = entries.map(e => ({ ...e }));
+  const seen = []; const toDelete = [];
+  for (const e of [...entries].reverse()) {
+    const dup = seen.find(s => (s.dHash && e.dHash && hamming(s.dHash, e.dHash) <= 6) || ((s.title || '').trim().toLowerCase() === (e.title || '').trim().toLowerCase() && (s.title || '').trim()));
+    if (dup) toDelete.push(e.id); else seen.push(e);
   }
+  if (!toDelete.length) { toast('Không có ảnh trùng nào để xóa.'); return; }
+  for (const id of toDelete) await idbDelete('entries', id);
+  await reloadAll();
+  toast(`🧹 Đã xóa ${toDelete.length} ảnh trùng (bấm Hoàn tác Snapshot nếu cần).`);
+}
+async function restoreSnapshot() {
+  if (!snapshotEntries) { toast('Chưa có snapshot trước đó.'); return; }
+  for (const e of snapshotEntries) await idbPut('entries', e);
+  snapshotEntries = null; await reloadAll(); toast('⏪ Đã khôi phục snapshot trước khi xóa trùng.');
 }
 
 async function retryPendingAi() {
-  const proxyUrl = (localStorage.getItem('fq_proxy_url') || '').trim();
-  const key = (localStorage.getItem('fq_api_key') || '').trim();
-  if (!proxyUrl && !key) { toast('Chưa có API Key/Proxy — hãy cấu hình ở tab AI & Google.'); switchTab('auth'); return; }
   const drafts = entries.filter(e => e.needsAiRetry && e.photo_thumb);
-  if (!drafts.length) { toast('Không có thẻ nháp nào cần thử lại.'); return; }
-  let done = 0;
+  if (!drafts.length) { toast('Không có thẻ nháp nào.'); return; }
   for (const d of drafts) {
-    currentPhoto = { dataUrl: d.photo_thumb, base64: d.photo_thumb.split(',')[1] };
+    currentPhoto = { dataUrl: d.photo_thumb, base64: d.photo_thumb.split(',')[1], dHash: d.dHash || '' };
     const res = await runAiAnalysis({ silent: true });
-    if (res) {
-      const updated = { ...d, title: res.title, category: res.category, rarity: res.rarity, short_note: res.note, needsAiRetry: false };
-      await idbPut('entries', updated);
-      queueCloudPush(updated.id);
-      done++;
+    if (res) await idbPut('entries', { ...d, title: res.title || d.title, category: res.category || d.category, rarity: res.rarity || d.rarity, short_note: res.note || d.short_note, needsAiRetry: false });
+  }
+  await reloadAll(); toast(`Đã thử lại AI cho ${drafts.length} thẻ nháp.`);
+}
+
+function renderWings() {
+  document.getElementById('wingTabs').innerHTML = WINGS.map(w => `<button type="button" class="btn btn-sm ${activeWing===w?'btn-royal':'btn-soft'}" onclick="activeWing='${w}';renderMuseum()">${w}</button>`).join('');
+}
+function computeDupSet() {
+  const dupIds = new Set();
+  for (let i = 0; i < entries.length; i++) {
+    for (let j = i + 1; j < entries.length; j++) {
+      const a = entries[i], b = entries[j];
+      if ((a.dHash && b.dHash && hamming(a.dHash, b.dHash) <= 6) || (a.title && b.title && a.title.trim().toLowerCase() === b.title.trim().toLowerCase())) {
+        dupIds.add(b.id);
+      }
     }
   }
-  await reloadEntries();
-  toast(`Đã phân tích lại ${done}/${drafts.length} thẻ nháp.`);
+  return dupIds;
 }
-
-async function reloadEntries() {
-  entries = (await idbGetAll('entries')).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
-  document.getElementById('entryCount').textContent = entries.length;
-  document.getElementById('museumGrid').innerHTML = entries.map(e => `
-    <div class="item-card" onclick="openDetail('${esc(e.id)}')">
-      ${e.needsAiRetry ? '<span class="badge-retry">Nháp AI</span>' : ''}
+function renderMuseum() {
+  renderWings();
+  const q = (document.getElementById('searchInput').value || '').toLowerCase();
+  const mode = document.getElementById('filterDup').value;
+  const dupIds = computeDupSet();
+  document.getElementById('statDups').textContent = dupIds.size;
+  const list = entries.filter(e => {
+    if (activeWing !== 'Tất cả' && (e.category || 'Đời sống') !== activeWing) return false;
+    if (mode === 'dup' && !dupIds.has(e.id)) return false;
+    if (mode === 'draft' && !e.needsAiRetry) return false;
+    return !q || `${e.title} ${e.zone} ${e.short_note}`.toLowerCase().includes(q);
+  });
+  document.getElementById('museumCount').textContent = list.length;
+  document.getElementById('museumGrid').innerHTML = list.length ? list.map(e => `
+    <div class="item-card" onclick="openDetailModal('${esc(e.id)}')">
+      ${dupIds.has(e.id) ? '<span class="badge-top badge-dup">Trùng</span>' : ''}
+      ${e.needsAiRetry ? '<span class="badge-top badge-draft">Nháp AI</span>' : ''}
       ${e.photo_thumb ? `<img src="${e.photo_thumb}" alt="${esc(e.title)}" />` : '<div style="font-size:2.4rem;">🌿</div>'}
-      <div style="font-weight:800; margin-top:6px;">${esc(e.title)}</div>
-      <div class="sub">${esc(e.category)} · ${esc(e.rarity || 'Common')}</div>
+      <div style="font-weight:800;margin-top:6px;">${esc(e.title)}</div>
+      <div class="sub">${esc(e.category)} · ${esc(e.zone || 'Tân Hồng')}</div>
     </div>
-  `).join('');
+  `).join('') : '<div class="sub">Chưa có thẻ phù hợp.</div>';
 }
 
-function openDetail(id) {
+function openDetailModal(id) {
   const e = entries.find(x => x.id === id); if (!e) return;
+  activeDetailId = id;
   document.getElementById('detailTitle').textContent = e.title;
+  const updatesHtml = (e.updates || []).map((u, idx) => `<div class="pill" style="margin:4px 2px;">Mốc #${idx+1}: ${esc(u.note)}</div>`).join('');
   document.getElementById('detailBody').innerHTML = `
     <div style="text-align:center;">
-      ${e.photo_thumb ? `<img src="${e.photo_thumb}" style="width:140px;height:140px;border-radius:50%;object-fit:cover;border:3px solid #d5a33b;" />` : ''}
-      <div class="sub" style="margin-top:8px;">${esc(e.category)} · ${esc(e.rarity || 'Common')}</div>
-      <p style="margin-top:10px;">${esc(e.short_note || 'Không có ghi chú.')}</p>
+      ${e.photo_thumb ? `<img src="${e.photo_thumb}" style="width:130px;height:130px;border-radius:50%;object-fit:cover;border:3px solid #d5a33b;" />` : ''}
+      <p style="margin-top:8px;">${esc(e.short_note || 'Không có ghi chú.')}</p>
+      <div style="margin-top:8px;">${updatesHtml || '<span class="sub">Chưa có mốc Before/After.</span>'}</div>
     </div>`;
+  document.getElementById('btnAddAfter').onclick = async () => {
+    const note = prompt('Nhập ghi chú mốc After:'); if (!note) return;
+    e.updates = [...(e.updates || []).slice(-4), { note, ts: Date.now() }];
+    await idbPut('entries', e); await reloadAll(); openDetailModal(id);
+  };
+  document.getElementById('btnDeleteEntry').onclick = async () => {
+    await idbDelete('entries', id); closeDetailModal(); await reloadAll(); toast('Đã xóa thẻ.');
+  };
   document.getElementById('detailModal').classList.add('open');
 }
 
+/* Quests & Wheel */
+async function rerollQuests() {
+  const picks = [...QUEST_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+  quests = picks.map((title, i) => ({ id: 'q_' + i, title, xp: 25, completed: false }));
+  for (const q of quests) await idbPut('quests', q);
+  renderQuests();
+}
+function renderQuests() {
+  document.getElementById('questsBox').innerHTML = quests.map(q => `
+    <div class="stat-box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+      <span>${q.completed ? '✅' : '🎯'} <strong>${esc(q.title)}</strong> (+${q.xp} XP)</span>
+      <button type="button" class="btn btn-sm ${q.completed?'btn-soft':'btn-emerald'}" onclick="completeQuest('${q.id}')">${q.completed?'Xong':'Hoàn tất'}</button>
+    </div>
+  `).join('');
+}
+async function completeQuest(id) {
+  const q = quests.find(x => x.id === id); if (!q || q.completed) return;
+  q.completed = true; await idbPut('quests', q);
+  const prevXp = meta.xp || 0; meta.xp = prevXp + q.xp; await idbPut('meta', meta);
+  renderQuests(); updateStats();
+  showUndoToast(`+${q.xp} XP · Hoàn thành quest`, prevXp, null);
+}
+
+let wheelDeg = 0;
+async function spinWheel() {
+  const btn = document.getElementById('btnSpin'); btn.disabled = true;
+  wheelDeg += 720 + Math.floor(Math.random() * 360);
+  document.getElementById('wheelDisc').style.transform = `rotate(${wheelDeg}deg)`;
+  setTimeout(async () => {
+    const item = LOOT_ITEMS[Math.floor(Math.random() * LOOT_ITEMS.length)];
+    meta.xp = (meta.xp || 0) + 25;
+    meta.activeLootHighlightName = item.name;
+    await idbPut('meta', meta);
+    await idbPut('pixelDrops', { id: 'drop_' + Date.now(), name: item.name, icon: item.icon, createdAt: Date.now() });
+    updateStats();
+    document.getElementById('wheelResult').textContent = `Trúng ${item.icon} ${item.name} + 25 XP!`;
+    triggerCelebrate(`Trúng ${item.name}!`, `Nhận +25 XP và mở khóa vật phẩm NEW! trong Túi Loot.`, item, true);
+    btn.disabled = false;
+  }, 3150);
+}
+
+/* Alchemy & Cell Map */
+function runAlchemy() {
+  const today = new Date().toISOString().slice(0,10);
+  if (meta.alchemyDaily?.date !== today) meta.alchemyDaily = { date: today, count: 0 };
+  if (meta.alchemyDaily.count >= 5) { toast('Đã đạt giới hạn 5 lần Giả Kim/ngày.'); return; }
+  meta.alchemyDaily.count++; idbPut('meta', meta);
+  const a = document.getElementById('alcA').value.trim() || 'Lá';
+  const b = document.getElementById('alcB').value.trim() || 'Sương';
+  document.getElementById('alcOutput').innerHTML = `⚗️ Giả lập: <strong>${esc(a)} + ${esc(b)}</strong> → <em>Tinh Chất Săn Ảnh</em> (Trần Epic, không ghi vào Bảo tàng thật · ${meta.alchemyDaily.count}/5 hôm nay).`;
+}
+
+function resetCellView() { cellCam = { x: 0, y: 0, zoom: 1, drag: false, lx: 0, ly: 0 }; renderCellMap(); }
+function renderCellMap() {
+  const canvas = document.getElementById('cellCanvas'); if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width = canvas.clientWidth || 400, h = canvas.height = canvas.clientHeight || 320;
+  ctx.clearRect(0,0,w,h);
+  ctx.save(); ctx.translate(w/2 + cellCam.x, h/2 + cellCam.y); ctx.scale(cellCam.zoom, cellCam.zoom);
+  const nodes = entries.slice(0, 12);
+  nodes.forEach((e, i) => {
+    const ang = (i / Math.max(1, nodes.length)) * Math.PI * 2;
+    const r = 75 + (i % 2) * 38;
+    const x = Math.cos(ang) * r, y = Math.sin(ang) * r;
+    ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2);
+    ctx.fillStyle = '#2b7fd4'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#f2d586'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText((e.title || 'Mẫu').slice(0, 8), x, y + 36);
+  });
+  // Ghost cell
+  ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.strokeStyle = '#b88424'; ctx.stroke();
+  ctx.fillStyle = '#b88424'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Ghost', 0, 4);
+  ctx.restore();
+}
+(function bindCellEvents() {
+  const c = document.getElementById('cellCanvas'); if (!c) return;
+  c.onpointerdown = e => { cellCam.drag = true; cellCam.lx = e.clientX; cellCam.ly = e.clientY; };
+  window.addEventListener('pointerup', () => cellCam.drag = false);
+  c.onpointermove = e => { if (!cellCam.drag) return; cellCam.x += e.clientX - cellCam.lx; cellCam.y += e.clientY - cellCam.ly; cellCam.lx = e.clientX; cellCam.ly = e.clientY; renderCellMap(); };
+  c.onwheel = e => { e.preventDefault(); cellCam.zoom = Math.max(0.5, Math.min(2.4, cellCam.zoom + (e.deltaY < 0 ? 0.12 : -0.12))); renderCellMap(); };
+})();
+
+/* Loot & Companion */
+function renderLoot() {
+  const stage = meta.companionFeed.length >= 8 ? 'Ascended' : (meta.companionFeed.length >= 3 ? 'Bonded' : 'Dormant');
+  const eq = LOOT_ITEMS.find(x => x.id === meta.avatarName);
+  document.getElementById('companionStatus').textContent = `Linh thú: ${stage} (${meta.companionFeed.length} ảnh) · Đang đeo: ${eq ? eq.name : 'Mặc định theo XP'}`;
+  document.getElementById('btnUnequip').disabled = !meta.avatarName;
+  document.getElementById('lootGrid').innerHTML = LOOT_ITEMS.map(it => {
+    const isNew = meta.activeLootHighlightName === it.name;
+    const isEquipped = meta.avatarName === it.id;
+    return `<div class="loot-card" data-highlight="${isNew?'1':'0'}">
+      ${isNew ? '<span class="loot-new">NEW!</span>' : ''}
+      <div style="font-size:2rem;">${it.icon}</div>
+      <div style="font-weight:800;">${it.name}</div>
+      <div class="sub">${it.perk}</div>
+      <button type="button" class="btn btn-sm ${isEquipped?'btn-emerald':'btn-soft'}" style="margin-top:8px;" onclick="equipLoot('${it.id}','${it.name}')">${isEquipped?'✓ Đang đeo':'Đeo'}</button>
+    </div>`;
+  }).join('');
+}
+async function equipLoot(id, name) {
+  meta.avatarName = id; if (meta.activeLootHighlightName === name) meta.activeLootHighlightName = '';
+  await idbPut('meta', meta); renderLoot(); toast(`Đã đeo ${name}.`);
+}
+async function unequipAvatar() {
+  meta.avatarName = ''; meta.activeLootHighlightName = '';
+  await idbPut('meta', meta); renderLoot(); toast('Đã tháo về mặc định theo XP.');
+}
+
+/* Backup, Merge, Cloud */
 function exportBackupJson() {
-  const blob = new Blob([JSON.stringify({ app: 'FieldQuestRPG_v3_1_4_final', exportedAt: new Date().toISOString(), entries }, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'FieldQuest_v3_1_4_Final.json'; a.click();
+  const blob = new Blob([JSON.stringify({ app: 'FieldQuestRPG_v3_2_complete', exportedAt: new Date().toISOString(), meta, entries, quests, pixelDrops }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'FieldQuest_v3_2_Complete.json'; a.click();
 }
 async function mergeBackupJson(ev) {
   const f = ev.target.files?.[0]; if (!f) return;
   try {
     const data = JSON.parse(await f.text());
-    const ids = new Set(entries.map(e => e.id));
-    let added = 0;
+    const ids = new Set(entries.map(e => e.id)); let added = 0;
     for (const e of (data.entries || [])) { if (!ids.has(e.id)) { await idbPut('entries', e); added++; } }
-    await reloadEntries();
-    toast(`Đã gộp thêm ${added} thẻ mới.`);
+    meta.xp = Math.max(meta.xp || 0, data.meta?.xp || 0); await idbPut('meta', meta);
+    await reloadAll(); toast(`🧬 Đã gộp thêm ${added} thẻ mới.`);
   } catch (err) { toast('Lỗi gộp JSON: ' + err.message); }
   ev.target.value = '';
 }
-
+function queueCloudPush(id) {
+  if (!fbUser || !fbDb || !id) return;
+  pendingCloudIds.add(id); clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(async () => {
+    const ids = Array.from(pendingCloudIds); pendingCloudIds.clear();
+    for (const eid of ids) { const item = entries.find(x => x.id === eid); if (item) await fbDb.collection('users').doc(fbUser.uid).collection('entries').doc(item.id).set(item); }
+  }, 2200);
+}
 function saveAiConfig() {
   localStorage.setItem('fq_api_key', document.getElementById('apiKeyInput').value.trim());
   localStorage.setItem('fq_model', document.getElementById('modelInput').value.trim() || 'gemini-2.5-flash-lite');
   localStorage.setItem('fq_proxy_url', document.getElementById('proxyUrlInput').value.trim());
   updatePills(); toast('Đã lưu cấu hình AI.');
 }
-function clearAiConfig() {
-  localStorage.removeItem('fq_api_key');
-  document.getElementById('apiKeyInput').value = '';
-  updatePills(); toast('Đã xóa API Key khỏi trình duyệt.');
-}
-function updatePills() {
-  const key = (localStorage.getItem('fq_api_key') || '').trim();
-  const proxy = (localStorage.getItem('fq_proxy_url') || '').trim();
-  document.getElementById('aiStatusPill').textContent = proxy ? 'AI: Proxy' : (key ? 'AI: Sẵn sàng' : 'AI: Chế độ nháp');
-}
-function saveFbConfig() {
-  localStorage.setItem('fq_fb_cfg', document.getElementById('fbConfigInput').value.trim());
-  toast('Đã lưu Firebase Config.');
-}
+function saveFbConfig() { localStorage.setItem('fq_fb_cfg', document.getElementById('fbConfigInput').value.trim()); toast('Đã lưu Firebase Config.'); }
+function saveMetaPrefs() { meta.autoScan = document.getElementById('autoScanToggle').checked; idbPut('meta', meta); }
 async function ensureFirebase() {
-  if (location.protocol === 'file:') throw new Error('Đăng nhập Google cần chạy qua https:// (GitHub Pages / Cloudflare Pages).');
+  if (location.protocol === 'file:') throw new Error('Đăng nhập Google cần HTTPS.');
   const cfg = JSON.parse(localStorage.getItem('fq_fb_cfg') || '{}');
   if (!cfg.apiKey || !cfg.projectId) throw new Error('Thiếu Firebase Config JSON.');
   if (!fbLoaded) {
-    for (const src of [
-      'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
-      'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
-      'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js'
-    ]) {
+    for (const src of ['https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js','https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js','https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js']) {
       await new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
     }
     fbLoaded = true;
@@ -520,29 +969,42 @@ async function ensureFirebase() {
   fbAuth = firebase.auth(); fbDb = firebase.firestore();
   fbAuth.onAuthStateChanged(u => {
     fbUser = u;
-    document.getElementById('cloudStatusPill').textContent = u ? `Google: ${u.email}` : 'Google: Chưa đăng nhập';
-    document.getElementById('cloudMsg').textContent = u ? `Đã đăng nhập ${u.email}` : 'Chưa đăng nhập Google.';
-    document.getElementById('btnGoogleLogin').style.display = u ? 'none' : 'inline-flex';
-    document.getElementById('btnCloudPush').style.display = u ? 'inline-flex' : 'none';
-    document.getElementById('btnCloudPull').style.display = u ? 'inline-flex' : 'none';
-    document.getElementById('btnGoogleLogout').style.display = u ? 'inline-flex' : 'none';
+    document.getElementById('cloudPill').textContent = u ? `Google: ${u.email}` : 'Google: Offline';
+    document.getElementById('cloudMsg').textContent = u ? `Đã đăng nhập ${u.email}` : 'Chưa đăng nhập.';
+    ['btnPush','btnPull','btnLogout'].forEach(id => document.getElementById(id).style.display = u ? 'inline-flex' : 'none');
+    document.getElementById('btnLogin').style.display = u ? 'none' : 'inline-flex';
   });
 }
-async function googleSignIn() {
-  try { await ensureFirebase(); await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); toast('Đăng nhập Google thành công.'); }
-  catch (e) { document.getElementById('cloudMsg').textContent = '⚠️ ' + e.message; toast(e.message); }
-}
+async function googleSignIn() { try { await ensureFirebase(); await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); } catch (e) { toast(e.message); } }
 async function googleSignOut() { if (fbAuth) await fbAuth.signOut(); }
-async function cloudPush() {
-  if (!fbUser || !fbDb) return;
-  for (const e of entries) await fbDb.collection('users').doc(fbUser.uid).collection('entries').doc(e.id).set(e);
-  toast(`Đã đẩy ${entries.length} thẻ lên Cloud.`);
+async function cloudPush() { if (!fbUser) return; for (const e of entries) await fbDb.collection('users').doc(fbUser.uid).collection('entries').doc(e.id).set(e); toast('Đã đẩy Cloud.'); }
+async function cloudPull() { if (!fbUser) return; const snap = await fbDb.collection('users').doc(fbUser.uid).collection('entries').get(); for (const d of snap.docs) await idbPut('entries', d.data()); await reloadAll(); toast('Đã kéo Cloud.'); }
+
+function updatePills() {
+  const key = localStorage.getItem('fq_api_key') || '';
+  const proxy = localStorage.getItem('fq_proxy_url') || '';
+  document.getElementById('aiPill').textContent = proxy ? 'AI: Proxy' : (key ? 'AI: Sẵn sàng' : 'AI: Nháp');
 }
-async function cloudPull() {
-  if (!fbUser || !fbDb) return;
-  const snap = await fbDb.collection('users').doc(fbUser.uid).collection('entries').get();
-  for (const d of snap.docs) await idbPut('entries', d.data());
-  await reloadEntries(); toast(`Đã kéo ${snap.size} thẻ từ Cloud.`);
+function updateStats() {
+  const lv = Math.floor((meta.xp || 0) / 100) + 1;
+  document.getElementById('statXp').textContent = `${meta.xp || 0} XP · Lv.${lv}`;
+  document.getElementById('statEntries').textContent = entries.length;
+  const zone = document.getElementById('scanZone')?.value || 'Tân Hồng';
+  document.getElementById('statCombo').textContent = `${meta.combo || 0}/3 · ${zone}`;
+}
+
+async function reloadAll() {
+  entries = (await idbGetAll('entries')).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+  quests = await idbGetAll('quests');
+  xpLogs = await idbGetAll('xpLogs');
+  pixelDrops = await idbGetAll('pixelDrops');
+  const metas = await idbGetAll('meta');
+  const p = metas.find(m => m.id === 'profile' || m.key === 'profile');
+  if (p) meta = { ...meta, ...p };
+  if (!quests.length) await rerollQuests(); else renderQuests();
+  document.getElementById('autoScanToggle').checked = meta.autoScan ?? true;
+  document.getElementById('fxToggleBtn').textContent = meta.fxEnabled === false ? '🔇 FX: Tắt' : '✨ FX: Bật';
+  updateStats(); renderMuseum(); renderLoot(); renderCellMap();
 }
 
 (async function init() {
@@ -550,11 +1012,9 @@ async function cloudPull() {
   document.getElementById('modelInput').value = localStorage.getItem('fq_model') || 'gemini-2.5-flash-lite';
   document.getElementById('proxyUrlInput').value = localStorage.getItem('fq_proxy_url') || '';
   document.getElementById('fbConfigInput').value = localStorage.getItem('fq_fb_cfg') || '';
-  const savedAuto = localStorage.getItem('fq_auto_scan_save');
-  document.getElementById('autoScanSaveToggle').checked = savedAuto === null ? true : savedAuto === '1';
   updatePills();
   db = await openDB();
-  await reloadEntries();
+  await reloadAll();
 })();
 </script>
 </body>
