@@ -985,8 +985,20 @@ body{padding-bottom:112px!important;background-attachment:scroll!important;overf
           <input class="input" id="sProxyUrl" placeholder="https://.../gemini">
         </div>
       </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+        <span class="muted">Gợi ý model:</span>
+        <button class="btn btn-soft btn-xs model-pick" type="button" data-model="gemini-2.5-flash-lite">gemini-2.5-flash-lite</button>
+        <button class="btn btn-soft btn-xs model-pick" type="button" data-model="gemini-2.5-flash">gemini-2.5-flash</button>
+        <button class="btn btn-soft btn-xs model-pick" type="button" data-model="gemini-2.0-flash">gemini-2.0-flash</button>
+      </div>
       <button class="btn btn-primary btn-sm" id="saveAiBtn"></button>
+      <button class="btn btn-soft btn-sm" id="testAiBtn" type="button">Test kết nối AI</button>
+      <button class="btn btn-soft btn-sm" id="clearAiLogBtn" type="button">Xóa log AI</button>
       <span class="muted" style="margin-left:8px">App luôn mở bình thường kể cả khi để trống Key.</span>
+      <div class="field" style="margin-top:10px;margin-bottom:0">
+        <label>Log lỗi / phản hồi AI gần nhất</label>
+        <code class="snippet" id="aiLogBox" style="max-height:170px;overflow-y:auto">Chưa có log gọi AI trong phiên này.</code>
+      </div>
     </div>
 
     <div class="card">
@@ -1326,6 +1338,7 @@ const state = {
   activeWing: 'Tất cả',
   linkedQuestId: null,
   scanSeq: 0,
+  aiLogs: (() => { try { return JSON.parse(sessionStorage.getItem('fq_ai_logs') || '[]'); } catch (_) { return []; } })(),
   isSavingBatch: false,
   pendingScan: null, // { dataUrl, dHash, dupMatch, dupOverride, gps, needsAiRetry }
   alcSelection: [],  // [{ name, wing, thumb, isReal }]
@@ -1833,7 +1846,7 @@ Trả về duy nhất JSON hợp lệ: {"quests":[{"wing":"Sinh học|Ẩm thự
   renderQuestsTab();
   if (!quiet) {
     playSfx('tap');
-    showToast(aiUpdated ? 'Gemini đã tạo 3 nhiệm vụ khám phá mới!' : 'Đã làm mới 3 nhiệm vụ mẫu. Thêm Gemini API Key để AI tự tạo nhiệm vụ mới.', { icon: aiUpdated ? 'spark' : 'dice' });
+    showToast(aiUpdated ? 'Gemini đã tạo 3 nhiệm vụ khám phá mới!' : (`Đã làm mới 3 nhiệm vụ mẫu (${aiResult?.reason || 'fallback'}${aiResult?.detail ? ': ' + aiResult.detail.slice(0,80) : ''}).`), { icon: aiUpdated ? 'spark' : 'dice', duration: aiUpdated ? 3200 : 4800 });
   }
 }
 
@@ -2064,6 +2077,83 @@ function findDuplicateEntry(dHash, title = '') {
   return null;
 }
 
+function logAiEvent(stage, level, message, rawSnippet = '') {
+  const rec = {
+    ts: new Date().toLocaleTimeString('vi-VN'),
+    stage,
+    level,
+    message: String(message || ''),
+    rawSnippet: String(rawSnippet || '').slice(0, 400),
+  };
+  state.aiLogs = [rec, ...(state.aiLogs || [])].slice(0, 30);
+  try { sessionStorage.setItem('fq_ai_logs', JSON.stringify(state.aiLogs)); } catch (_) {}
+  renderAiLogBox();
+}
+
+function stripMarkdownFences(raw) {
+  let s = String(raw || '').trim();
+  s = s.replace(/^```(?:json|javascript|js)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  return s;
+}
+
+function extractJsonSafe(raw) {
+  const cleaned = stripMarkdownFences(raw);
+  const candidates = [];
+  if (cleaned) candidates.push(cleaned);
+  const match = cleaned.match(/\{[\s\S]*\}/);
+  if (match && match[0] !== cleaned) candidates.push(match[0]);
+  for (const cand of candidates) {
+    try {
+      return { ok: true, data: JSON.parse(cand) };
+    } catch (_) {}
+  }
+  return { ok: false, error: 'Không parse được JSON hợp lệ từ phản hồi AI' };
+}
+
+function extractAiTextFromResponse(json) {
+  if (!json || typeof json !== 'object') return '';
+  if (typeof json.text === 'string' && json.text.trim()) return json.text;
+  if (typeof json.reply === 'string' && json.reply.trim()) return json.reply;
+  if (json.data && typeof json.data.text === 'string' && json.data.text.trim()) return json.data.text;
+  if (json.output && typeof json.output === 'string' && json.output.trim()) return json.output;
+  const parts = json?.candidates?.[0]?.content?.parts;
+  if (Array.isArray(parts)) {
+    const joined = parts.map(p => (typeof p?.text === 'string' ? p.text : '')).join('\n').trim();
+    if (joined) return joined;
+  }
+  return '';
+}
+
+async function parseHttpErrorDetail(res) {
+  const txt = await res.text().catch(() => '');
+  try {
+    const parsed = JSON.parse(txt);
+    const msg = parsed?.error?.message || parsed?.message || parsed?.error || txt;
+    return String(msg || '').slice(0, 260);
+  } catch (_) {
+    return String(txt || '').slice(0, 260);
+  }
+}
+
+function renderAiLogBox() {
+  const box = document.getElementById('aiLogBox');
+  if (!box) return;
+  const logs = state.aiLogs || [];
+  if (!logs.length) {
+    box.innerHTML = '<span class="muted">Chưa có log gọi AI trong phiên này.</span>';
+    return;
+  }
+  box.innerHTML = logs.slice(0, 12).map(l => {
+    const col = l.level === 'ok' ? '#68f0b8' : (l.level === 'warn' ? '#ffe066' : '#ff9ec0');
+    return `<div style="margin-bottom:5px;border-bottom:1px dashed rgba(255,255,255,.12);padding-bottom:4px">
+      <span style="color:#9ad4ff">[${escapeHtml(l.ts)}]</span>
+      <strong style="color:${col}">${escapeHtml(l.stage)} (${escapeHtml(l.level)}):</strong>
+      <span>${escapeHtml(l.message)}</span>
+      ${l.rawSnippet ? `<div style="color:#b7d4f2;font-size:10px;opacity:.85">↳ ${escapeHtml(l.rawSnippet)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
 function getAiCfg() {
   return {
     key: (localStorage.getItem('fq_gemini_key') || '').trim(),
@@ -2074,8 +2164,16 @@ function getAiCfg() {
 
 async function callGeminiVision(dataUrl) {
   const cfg = getAiCfg();
-  if (!cfg.key && !cfg.proxy) return { ok: false, reason: 'no_key' };
-  const base64 = dataUrl.split(',')[1];
+  if (!cfg.key && !cfg.proxy) {
+    logAiEvent('Vision', 'warn', 'Thiếu Gemini API Key và Proxy URL');
+    return { ok: false, reason: 'no_key', detail: 'Chưa nhập Gemini API Key hoặc Proxy URL' };
+  }
+  const partsData = String(dataUrl || '').split(',');
+  const base64 = partsData.length > 1 ? partsData[1] : '';
+  if (!base64) {
+    logAiEvent('Vision', 'err', 'Ảnh đầu vào rỗng hoặc sai định dạng dataURL');
+    return { ok: false, reason: 'bad_image', detail: 'Ảnh không hợp lệ' };
+  }
   const prompt = `Bạn là hệ thống nhận diện ảnh FieldQuest, có kiến thức về sinh học, sinh thái và đời sống tại Việt Nam.
 Hãy quan sát kỹ TOÀN BỘ ảnh, xác định chủ thể chính và chỉ kết luận những gì thực sự nhìn thấy.
 QUY TẮC ĐỘ CHÍNH XÁC:
@@ -2104,12 +2202,21 @@ Trả về DUY NHẤT JSON hợp lệ, không markdown:
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    if (!res.ok) return { ok: false, reason: 'http_' + res.status };
+    if (!res.ok) {
+      const detail = await parseHttpErrorDetail(res);
+      const reason = 'http_' + res.status;
+      logAiEvent('Vision', 'err', `${reason}: ${detail}`);
+      return { ok: false, reason, detail };
+    }
     const json = await res.json();
-    const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || json?.text || '';
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) return { ok: false, reason: 'parse' };
-    const parsed = JSON.parse(match[0]);
+    const raw = extractAiTextFromResponse(json);
+    const extracted = extractJsonSafe(raw);
+    if (!extracted.ok) {
+      logAiEvent('Vision', 'err', extracted.error, raw);
+      return { ok: false, reason: 'parse', detail: raw.slice(0, 180) };
+    }
+    const parsed = extracted.data;
+    logAiEvent('Vision', 'ok', `Nhận diện: ${parsed.title || '(không tên)'} (${cfg.model})`);
     return {
       ok: true,
       data: {
@@ -2122,14 +2229,19 @@ Trả về DUY NHẤT JSON hợp lệ, không markdown:
         visual_clues: String(parsed.visual_clues || '').trim(),
       }
     };
-  } catch (_) {
-    return { ok: false, reason: 'network' };
+  } catch (err) {
+    const detail = String(err?.message || err || '').slice(0, 220);
+    logAiEvent('Vision', 'err', `network: ${detail}`);
+    return { ok: false, reason: 'network', detail };
   }
 }
 
 async function callGeminiText(prompt) {
   const cfg = getAiCfg();
-  if (!cfg.key && !cfg.proxy) return { ok: false, reason: 'no_key' };
+  if (!cfg.key && !cfg.proxy) {
+    logAiEvent('Text', 'warn', 'Chưa cấu hình API Key hoặc Proxy');
+    return { ok: false, reason: 'no_key', detail: 'Chưa cấu hình API Key hoặc Proxy' };
+  }
   const endpoint = cfg.proxy
     ? cfg.proxy
     : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
@@ -2139,14 +2251,25 @@ async function callGeminiText(prompt) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
     });
-    if (!res.ok) return { ok: false, reason: 'http_' + res.status };
+    if (!res.ok) {
+      const detail = await parseHttpErrorDetail(res);
+      const reason = 'http_' + res.status;
+      logAiEvent('Text', 'err', `${reason}: ${detail}`);
+      return { ok: false, reason, detail };
+    }
     const json = await res.json();
-    const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || json?.text || '';
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) return { ok: false, reason: 'parse' };
-    return { ok: true, data: JSON.parse(match[0]) };
-  } catch (_) {
-    return { ok: false, reason: 'network' };
+    const raw = extractAiTextFromResponse(json);
+    const extracted = extractJsonSafe(raw);
+    if (!extracted.ok) {
+      logAiEvent('Text', 'err', extracted.error, raw);
+      return { ok: false, reason: 'parse_json', detail: raw.slice(0, 180) };
+    }
+    logAiEvent('Text', 'ok', `Phản hồi JSON hợp lệ (${cfg.model})`);
+    return { ok: true, data: extracted.data };
+  } catch (err) {
+    const detail = String(err?.message || err || '').slice(0, 220);
+    logAiEvent('Text', 'err', `network: ${detail}`);
+    return { ok: false, reason: 'network', detail };
   }
 }
 
@@ -2271,9 +2394,10 @@ async function runScanAi(seqArg, allowAutoSave = false) {
       document.getElementById('fTitle').value = `Khám phá #${state.entries.filter(e=>!e.isSimulated).length + 1} (Nháp AI)`;
     }
     if (linked) document.getElementById('fCategory').value = linked.wing;
+    const detailSuffix = res.detail ? ` (${res.reason}: ${res.detail})` : (res.reason ? ` (${res.reason})` : '');
     status.textContent = res.reason === 'no_key'
       ? 'Chưa nhập Gemini Key — đã tạo bản nháp để bạn đặt tên hoặc thử lại AI sau.'
-      : 'AI tạm không phản hồi — đã gắn nhãn "Nháp AI" để không mất ảnh!';
+      : `AI tạm không phản hồi${detailSuffix} — đã gắn nhãn "Nháp AI" để không mất ảnh!`;
     if (allowAutoSave && !state.pendingScan.dupMatch) {
       await saveCurrentScan(true);
     }
@@ -2470,6 +2594,13 @@ async function retryAiDrafts() {
 function getRecipeKey(items) {
   return items.map(x => normText(x.name)).filter(Boolean).sort().join('+');
 }
+const mapView = {
+  ox: 0, oy: 0, zoom: 1,
+  dragging: false, moved: false,
+  lastX: 0, lastY: 0,
+  nodes: [], anchors: {},
+  imgCache: new Map(),
+};
 function buildCellMapNodes(W, H) {
   const cx = W / 2, cy = H / 2;
   const anchors = {
@@ -2515,9 +2646,10 @@ function buildCellMapNodes(W, H) {
 function renderCellMap() {
   const cv = document.getElementById('cellMapCanvas');
   if (!cv) return;
-  const rect = cv.parentElement.getBoundingClientRect();
-  const Wcss = cv.clientWidth || rect.width;
-  const Hcss = cv.clientHeight || rect.height;
+  const box = cv.parentElement;
+  const rect = box ? box.getBoundingClientRect() : { width: 0, height: 0 };
+  const Wcss = Math.round(cv.clientWidth || rect.width || (box ? box.clientWidth : 0) || 640);
+  const Hcss = Math.round(cv.clientHeight || rect.height || 430);
   if (Wcss < 10 || Hcss < 10) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const targetW = Math.round(Wcss * dpr), targetH = Math.round(Hcss * dpr);
@@ -2782,7 +2914,7 @@ function openDetailModal(id) {
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
       <button class="btn btn-primary btn-sm" id="dSaveBtn">${pxSvg('save',16)} Lưu thay đổi</button>
       <button class="btn btn-soft btn-sm" id="dPinBtn">${pxSvg('star',16)} ${e.pinned?'Bỏ ghim':'Ghim sao'}</button>
-      ${e.videoUrl ? `<a class="btn btn-em btn-sm" href="${escapeHtml(safeHref(e.videoUrl))}" target="_blank" rel="noopener">${pxSvg('video',16)} Mở Video</a>` : ''}
+      ${safeHref(e.videoUrl) ? `<a class="btn btn-em btn-sm" href="${escapeHtml(safeHref(e.videoUrl))}" target="_blank" rel="noopener">${pxSvg('video',16)} Mở Video</a>` : ''}
       ${e.gps ? `<span class="chip chip-em">${pxSvg('gps',14)} ${e.gps.lat.toFixed(4)}, ${e.gps.lng.toFixed(4)}</span>` : ''}
       <button class="btn btn-danger btn-sm" id="dDelBtn" style="margin-left:auto">${pxSvg('trash',16)} Xóa</button>
     </div>
@@ -2907,13 +3039,30 @@ async function mergeJsonFile(file) {
 // =========================================================================
 // 19. OPTIONAL FIREBASE GOOGLE AUTH & CLOUD SYNC
 // =========================================================================
-let fbApp = null, fbAuth = null, fbDb = null, fbUser = null, syncTimer = null;
+let fbApp = null, fbAuth = null, fbDb = null, fbUser = null, currentUid = null, syncTimer = null;
 function loadScript(src) {
   return new Promise((res, rej) => {
     if (document.querySelector(`script[src="${src}"]`)) return res();
     const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej;
     document.head.appendChild(s);
   });
+}
+async function resetLocalSessionForUser(uid) {
+  await Promise.all([
+    idbClear('entries'),
+    idbClear('quests'),
+    idbClear('meta'),
+    idbClear('pixelDrops'),
+    idbClear('xpLogs'),
+  ]);
+  state.meta = normalizedMetaPayload({ uid: uid || null });
+  state.entries = [];
+  state.quests = [];
+  state.xpLogs = [];
+  state.pixelDrops = [];
+  state.linkedQuestId = null;
+  state.pendingScan = null;
+  await saveMeta();
 }
 async function ensureFirebase() {
   const raw = (localStorage.getItem('fq_firebase_cfg') || '').trim();
@@ -2926,10 +3075,25 @@ async function ensureFirebase() {
   if (!fbApp) fbApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(cfg);
   fbAuth = firebase.auth();
   fbDb = firebase.firestore();
-  if (!window.__fqFbAuthBound) { window.__fqFbAuthBound = true; fbAuth.onAuthStateChanged(u => {
-    fbUser = u;
-    updateCloudUi();
-  }); }
+  if (!window.__fqFbAuthBound) {
+    window.__fqFbAuthBound = true;
+    fbAuth.onAuthStateChanged(async (u) => {
+      const nextUid = u ? u.uid : null;
+      const changed = currentUid !== null && currentUid !== nextUid;
+      fbUser = u;
+      currentUid = nextUid;
+      updateCloudUi();
+      if (changed) {
+        await resetLocalSessionForUser(nextUid);
+        if (nextUid) {
+          await pullCloudFull(true);
+        } else {
+          await rollQuests(true);
+          renderAll();
+        }
+      }
+    });
+  }
 }
 function updateCloudUi() {
   const on = !!fbUser;
@@ -2943,36 +3107,73 @@ function updateCloudUi() {
 async function pushCloud(silent = false) {
   if (!fbUser || !fbDb) return;
   try {
-    await fbDb.collection('fieldquest_users').doc(fbUser.uid).set({
+    const uid = fbUser.uid;
+    const userRef = fbDb.collection('fieldquest_users').doc(uid);
+    await userRef.set({
       updatedAt: Date.now(),
       meta: state.meta,
-      entries: state.entries.slice(0, 120),
+      quests: state.quests,
+      pixelDrops: state.meta.pixelDrops || [],
     }, { merge: true });
-    if (!silent) showToast('Đã đẩy dữ liệu lên Cloud!', { icon: 'cloud' });
+    const entriesToPush = state.entries.slice(0, 200);
+    for (let i = 0; i < entriesToPush.length; i += 25) {
+      const batch = fbDb.batch();
+      for (const e of entriesToPush.slice(i, i + 25)) {
+        if (!e || !e.id) continue;
+        batch.set(userRef.collection('entries').doc(String(e.id)), e, { merge: true });
+      }
+      await batch.commit();
+    }
+    if (!silent) showToast('Đã đẩy dữ liệu lên Cloud (subcollection entries)!', { icon: 'cloud' });
     document.getElementById('fbStatusLine').textContent = `Đồng bộ lần cuối lúc ${new Date().toLocaleTimeString('vi-VN')}`;
   } catch (err) {
     if (!silent) showToast('Lỗi đẩy Cloud: ' + err.message, { icon: 'warn' });
   }
 }
-async function pullCloud() {
+async function pullCloudFull(silent = false) {
   if (!fbUser || !fbDb) return;
   try {
-    const doc = await fbDb.collection('fieldquest_users').doc(fbUser.uid).get();
-    if (!doc.exists) { showToast('Chưa có bản lưu trên Cloud.', { icon: 'cloud' }); return; }
-    const d = doc.data();
-    const exist = new Set(state.entries.map(e => e.id));
-    let added = 0;
-    for (const e of (d.entries || [])) {
-      if (!exist.has(e.id)) { await idbPut('entries', e); state.entries.push(e); added++; }
+    const uid = fbUser.uid;
+    const userRef = fbDb.collection('fieldquest_users').doc(uid);
+    const snap = await userRef.get();
+    if (!snap.exists) {
+      await resetLocalSessionForUser(uid);
+      await rollQuests(true);
+      await pushCloud(true);
+      renderAll();
+      if (!silent) showToast('Đã khởi tạo hồ sơ Cloud mới cho tài khoản này!', { icon: 'cloud' });
+      return;
     }
-    state.entries.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+    const d = snap.data() || {};
+    state.meta = normalizedMetaPayload(Object.assign({}, d.meta || {}, { uid }));
+    state.meta.pixelDrops = Array.isArray(d.pixelDrops) ? d.pixelDrops : (state.meta.pixelDrops || []);
     await saveMeta();
+
+    await idbClear('quests');
+    state.quests = Array.isArray(d.quests) && d.quests.length ? d.quests : [];
+    for (const q of state.quests) await idbPut('quests', q);
+    if (!state.quests.length) await rollQuests(true);
+
+    const subSnap = await userRef.collection('entries').get();
+    const mergedMap = new Map();
+    if (Array.isArray(d.entries)) {
+      for (const e of d.entries) if (e && e.id) mergedMap.set(e.id, e);
+    }
+    subSnap.forEach(doc => {
+      const e = doc.data();
+      if (e && e.id) mergedMap.set(e.id, e);
+    });
+    await idbClear('entries');
+    state.entries = [...mergedMap.values()].sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+    for (const e of state.entries) await idbPut('entries', e);
+
     renderAll();
-    showToast(`Đã tải & gộp ${added} thẻ từ Cloud!`, { icon: 'cloud' });
+    if (!silent) showToast(`Đã đồng bộ đầy đủ ${state.entries.length} thẻ từ Cloud!`, { icon: 'cloud' });
   } catch (err) {
-    showToast('Lỗi tải Cloud: ' + err.message, { icon: 'warn' });
+    if (!silent) showToast('Lỗi tải Cloud: ' + err.message, { icon: 'warn' });
   }
 }
+async function pullCloud() { return pullCloudFull(false); }
 function queueCloudSync() {
   if (!fbUser || !fbDb) return;
   clearTimeout(syncTimer);
@@ -3311,7 +3512,7 @@ function renderLootTab() {
         </div>
       </div>`;
     }
-    return `<div class="tcg ${isEq?'equipped':''} ${isHi?'new-highlight':''}" data-rarity="${owned.rarity}" data-loot-name="${escapeHtml(owned.name)}" onclick="equipLootAvatar('${escapeHtml(owned.name)}')">
+    return `<div class="tcg ${isEq?'equipped':''} ${isHi?'new-highlight':''}" data-rarity="${owned.rarity}" data-loot-name="${escapeHtml(owned.name)}">
       <div class="tcg-inner">
         <div class="foil-layer"></div>
         <div class="tcg-top">
@@ -3345,6 +3546,7 @@ function renderSettingsTab() {
   document.getElementById('sGeminiModel').value = localStorage.getItem('fq_gemini_model') || 'gemini-2.5-flash-lite';
   document.getElementById('sProxyUrl').value = localStorage.getItem('fq_proxy_url') || '';
   document.getElementById('sFirebaseJson').value = localStorage.getItem('fq_firebase_cfg') || '';
+  renderAiLogBox();
   document.getElementById('diagGrid').innerHTML = [
     ['Thẻ thật', state.entries.filter(e=>!e.isSimulated).length],
     ['Nhiệm vụ', state.quests.length],
@@ -3386,7 +3588,12 @@ function switchTab(id) {
   state.activeTab = id;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + id));
   renderDock();
-  if (id === 'cellmap') setTimeout(renderCellMap, 30);
+  if (id === 'cellmap') {
+    requestAnimationFrame(() => {
+      renderCellMap();
+      setTimeout(renderCellMap, 80);
+    });
+  }
   if (id === 'quests') setTimeout(drawWheel, 30);
   if (id === 'museum') renderMuseumTab();
   if (id === 'loot') renderLootTab();
@@ -3540,6 +3747,12 @@ function bindUiEvents() {
 
   // Loot & Pet
   document.getElementById('unequipBtn').onclick = unequipAvatar;
+  document.getElementById('lootCardsGrid').addEventListener('click', (ev) => {
+    const card = ev.target.closest('.tcg[data-loot-name]');
+    if (!card) return;
+    const lootName = card.getAttribute('data-loot-name');
+    if (lootName) equipLootAvatar(lootName);
+  });
 
   // Modals
   document.getElementById('closeDetailBtn').onclick = closeDetailModal;
@@ -3557,6 +3770,32 @@ function bindUiEvents() {
     renderHud();
     showToast('Đã lưu cấu hình Gemini AI / Proxy!', { icon: 'key' });
   };
+  document.getElementById('testAiBtn').onclick = async () => {
+    localStorage.setItem('fq_gemini_key', document.getElementById('sGeminiKey').value.trim());
+    localStorage.setItem('fq_gemini_model', document.getElementById('sGeminiModel').value.trim() || 'gemini-2.5-flash-lite');
+    localStorage.setItem('fq_proxy_url', document.getElementById('sProxyUrl').value.trim());
+    renderHud();
+    showToast('Đang kiểm tra kết nối Gemini AI...', { icon: 'spark' });
+    const res = await callGeminiText('Trả về JSON: {"ok":true}');
+    if (res.ok) showToast('Kết nối AI thành công!', { icon: 'check' });
+    else showToast(`AI lỗi (${res.reason}): ${res.detail || ''}`, { icon: 'warn', duration: 5000 });
+    renderAiLogBox();
+  };
+  document.querySelectorAll('.model-pick').forEach(btn => {
+    btn.onclick = () => {
+      const m = btn.getAttribute('data-model') || 'gemini-2.5-flash-lite';
+      document.getElementById('sGeminiModel').value = m;
+      localStorage.setItem('fq_gemini_model', m);
+      renderHud();
+      showToast(`Đã chọn model ${m}`, { icon: 'spark' });
+    };
+  });
+  document.getElementById('clearAiLogBtn').onclick = () => {
+    state.aiLogs = [];
+    try { sessionStorage.removeItem('fq_ai_logs'); } catch (_) {}
+    renderAiLogBox();
+  };
+
   document.getElementById('fbConnectBtn').onclick = async () => {
     localStorage.setItem('fq_firebase_cfg', document.getElementById('sFirebaseJson').value.trim());
     try {
