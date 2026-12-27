@@ -568,7 +568,7 @@ html[data-theme="night"] .tcg-art{background:radial-gradient(circle at 50% 40%,#
   background:var(--dock-bg);backdrop-filter:blur(14px);
   border:2px solid var(--border-gold);border-radius:20px;
   padding:5px 4px;
-  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;
   box-shadow:0 10px 30px rgba(10,30,64,.26);
 }
 .dock-btn{
@@ -668,7 +668,7 @@ body{padding-bottom:112px!important;background-attachment:scroll!important;overf
 .tcg-art{overflow:hidden!important}
 .tcg-badges{z-index:3}
 .tcg-pin-btn{z-index:6!important}
-.dock{grid-template-columns:repeat(7,minmax(0,1fr))!important;overflow:hidden}
+.dock{grid-template-columns:repeat(6,minmax(0,1fr))!important;overflow:hidden}
 .dock-btn{min-width:0!important;overflow:hidden}
 .toast-stack{bottom:92px!important;max-height:46vh;overflow-y:auto}
 .toast{flex-wrap:wrap;word-break:break-word}
@@ -804,7 +804,8 @@ body{padding-bottom:112px!important;background-attachment:scroll!important;overf
 
       <div class="scan-grid">
         <div>
-          <input type="file" id="scanFileInput" accept="image/*" capture="environment" hidden>
+          <input type="file" id="scanCameraInput" accept="image/*" capture="environment" hidden>
+          <input type="file" id="scanFileInput" accept="image/*" hidden>
           <input type="file" id="scanVideoInput" accept="video/*" capture="environment" hidden>
           <input type="file" id="mergeFileInput" accept="application/json,.json" hidden>
           <div class="viewfinder" id="scanViewfinder">
@@ -973,31 +974,40 @@ body{padding-bottom:112px!important;background-attachment:scroll!important;overf
       </div>
       <div class="field">
         <label for="sGeminiKey">Gemini API Key (lưu cục bộ trên máy này)</label>
-        <input class="input" type="password" id="sGeminiKey" placeholder="AIza...">
+        <div style="display:flex;gap:6px">
+          <input class="input" type="password" id="sGeminiKey" placeholder="AIza..." autocomplete="off" spellcheck="false" style="flex:1">
+          <button class="btn btn-soft btn-xs" id="toggleKeyVisBtn" type="button">Hiện</button>
+        </div>
       </div>
       <div class="form-2">
         <div class="field">
           <label for="sGeminiModel">Model Gemini</label>
-          <input class="input" id="sGeminiModel" value="gemini-2.5-flash-lite">
+          <input class="input" id="sGeminiModel" value="gemini-3.5-flash-lite" spellcheck="false">
         </div>
         <div class="field">
-          <label for="sProxyUrl">Proxy URL (tùy chọn)</label>
-          <input class="input" id="sProxyUrl" placeholder="https://.../gemini">
+          <label for="sProxyUrl">Proxy URL (tùy chọn — ưu tiên hơn Key nếu điền)</label>
+          <div style="display:flex;gap:6px">
+            <input class="input" id="sProxyUrl" placeholder="https://.../gemini" spellcheck="false" style="flex:1">
+            <button class="btn btn-soft btn-xs" id="clearProxyBtn" type="button">Xóa</button>
+          </div>
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
-        <span class="muted">Gợi ý model:</span>
-        <button class="btn btn-soft btn-xs model-pick" type="button" data-model="gemini-2.5-flash-lite">gemini-2.5-flash-lite</button>
-        <button class="btn btn-soft btn-xs model-pick" type="button" data-model="gemini-2.5-flash">gemini-2.5-flash</button>
-        <button class="btn btn-soft btn-xs model-pick" type="button" data-model="gemini-2.0-flash">gemini-2.0-flash</button>
+        <span class="muted">Gợi ý model (ổn định 12/2026):</span>
+        <button class="btn btn-soft btn-xs model-pick" type="button" data-model="gemini-3.5-flash-lite">gemini-3.5-flash-lite</button>
+        <button class="btn btn-soft btn-xs model-pick" type="button" data-model="gemini-3.6-flash">gemini-3.6-flash</button>
+        <button class="btn btn-soft btn-xs model-pick" type="button" data-model="gemini-3.8-flash">gemini-3.8-flash</button>
+        <button class="btn btn-soft btn-xs" id="listModelsBtn" type="button">Xem model khả dụng</button>
       </div>
-      <button class="btn btn-primary btn-sm" id="saveAiBtn"></button>
-      <button class="btn btn-soft btn-sm" id="testAiBtn" type="button">Test kết nối AI</button>
-      <button class="btn btn-soft btn-sm" id="clearAiLogBtn" type="button">Xóa log AI</button>
-      <span class="muted" style="margin-left:8px">App luôn mở bình thường kể cả khi để trống Key.</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-primary btn-sm" id="saveAiBtn" type="button"></button>
+        <button class="btn btn-soft btn-sm" id="testAiBtn" type="button">Test kết nối AI</button>
+        <button class="btn btn-soft btn-sm" id="clearAiLogBtn" type="button">Xóa log AI</button>
+      </div>
+      <div class="muted" style="margin-top:6px">App luôn mở bình thường kể cả khi để trống Key. Tự fallback sang model dự phòng khi gặp lỗi 404/503.</div>
       <div class="field" style="margin-top:10px;margin-bottom:0">
         <label>Log lỗi / phản hồi AI gần nhất</label>
-        <code class="snippet" id="aiLogBox" style="max-height:170px;overflow-y:auto">Chưa có log gọi AI trong phiên này.</code>
+        <code class="snippet" id="aiLogBox" style="max-height:195px;overflow-y:auto;white-space:normal;line-height:1.45;word-break:break-word">Chưa có log gọi AI trong phiên này.</code>
       </div>
     </div>
 
@@ -1381,7 +1391,7 @@ async function loadAllData() {
   state.pixelDrops = state.meta.pixelDrops;
 
   if (!state.meta.zones || !state.meta.zones.length) state.meta.zones = [...DEFAULT_ZONES];
-  if (!state.quests.length) await rollQuests(true);
+  if (!state.quests.length) await rollQuests(true, false);
 }
 
 // =========================================================================
@@ -1769,7 +1779,15 @@ async function feedAllUnfedToPet() {
 // =========================================================================
 // 10. QUEST BOARD & ROLLING (KÍNH LÚP CỔ BIAS + COMBO 3 MÓN)
 // =========================================================================
-async function rollQuests(quiet = false) {
+function questDiffNum(diff) {
+  if (typeof diff === 'number' && !isNaN(diff)) return Math.max(1, Math.min(3, Math.round(diff)));
+  const s = normText(String(diff || ''));
+  if (s === 'de' || s === 'easy' || s === '1') return 1;
+  if (s === 'kho' || s === 'hard' || s === '3') return 3;
+  return 2;
+}
+
+async function rollQuests(quiet = false, allowAi = true) {
   const lensOn = isPerkActive('lens');
   const recentQuestNames = new Set((state.meta.questHistory || []).slice(-50).map(q => normText(q.title)));
   const freshPool = QUEST_POOL.filter(q => !recentQuestNames.has(normText(q.title)));
@@ -1793,11 +1811,13 @@ async function rollQuests(quiet = false) {
   // If AI is unavailable or returns invalid data, use the built-in quest pool.
   let questSource = chosen;
   let aiUpdated = false;
-  const recentDiscoveries = state.entries.filter(e => !e.isSimulated).slice(0, 35)
-    .map(e => `${e.title} (${normalizeWing(e.category)}, ${e.location || 'chưa rõ địa điểm'})`);
-  const completedHistory = (state.meta.questHistory || []).slice(-35)
-    .map(q => `${q.title} [${q.wing || 'khác'}]`);
-  const aiPrompt = `Bạn là bộ não thiết kế nhiệm vụ của FieldQuest RPG, chuyên gia đa dạng sinh học và khám phá đời sống tại Việt Nam.
+  let aiResult = null;
+  if (allowAi) {
+    const recentDiscoveries = state.entries.filter(e => !e.isSimulated).slice(0, 35)
+      .map(e => `${e.title} (${normalizeWing(e.category)}, ${e.location || 'chưa rõ địa điểm'})`);
+    const completedHistory = (state.meta.questHistory || []).slice(-35)
+      .map(q => `${q.title} [${q.wing || 'khác'}]`);
+    const aiPrompt = `Bạn là bộ não thiết kế nhiệm vụ của FieldQuest RPG, chuyên gia đa dạng sinh học và khám phá đời sống tại Việt Nam.
 Hãy tạo CHÍNH XÁC 3 nhiệm vụ mới, thực tế, an toàn, không cần mua dụng cụ và có thể làm tại nhà hoặc nơi công cộng.
 DỮ LIỆU BẢO TÀNG ĐÃ GHI NHẬN: ${JSON.stringify(recentDiscoveries)}
 NHIỆM VỤ ĐÃ HOÀN THÀNH GẦN ĐÂY: ${JSON.stringify(completedHistory)}
@@ -1810,22 +1830,23 @@ BẮT BUỘC:
 - Đa dạng giữa Sinh học, Ẩm thực, Hiện tượng, Đời sống. ${lensOn ? 'Ít nhất 2 nhiệm vụ thuộc Sinh học.' : ''}
 - Chỉ dùng độ khó Dễ, Vừa, Khó; XP 15–60; không thưởng quá mức.
 Trả về duy nhất JSON hợp lệ: {"quests":[{"wing":"Sinh học|Ẩm thực|Hiện tượng|Đời sống","title":"tên ngắn","desc":"hướng dẫn cụ thể + tiêu chí hoàn thành","diff":"Dễ|Vừa|Khó","xp":20,"slot":"Sáng|Chiều|Tối"}]}.`;
-  const aiResult = await callGeminiText(aiPrompt);
-  if (aiResult.ok && Array.isArray(aiResult.data?.quests)) {
-    const valid = aiResult.data.quests.slice(0, 3).filter(q =>
-      q && typeof q.title === 'string' && q.title.trim() &&
-      typeof q.desc === 'string' && q.desc.trim()
-    );
-    if (valid.length === 3) {
-      questSource = valid.map(q => ({
-        wing: normalizeWing(q.wing),
-        title: q.title.trim().slice(0, 70),
-        desc: q.desc.trim().slice(0, 240),
-        diff: ['Dễ','Vừa','Khó'].includes(q.diff) ? q.diff : 'Vừa',
-        xp: Math.max(15, Math.min(60, Number(q.xp) || 25)),
-        slot: ['Sáng','Chiều','Tối'].includes(q.slot) ? q.slot : 'Tùy lúc',
-      }));
-      aiUpdated = true;
+    aiResult = await callGeminiText(aiPrompt);
+    if (aiResult.ok && Array.isArray(aiResult.data?.quests)) {
+      const valid = aiResult.data.quests.slice(0, 3).filter(q =>
+        q && typeof q.title === 'string' && q.title.trim() &&
+        typeof q.desc === 'string' && q.desc.trim()
+      );
+      if (valid.length === 3) {
+        questSource = valid.map(q => ({
+          wing: normalizeWing(q.wing),
+          title: q.title.trim().slice(0, 70),
+          desc: q.desc.trim().slice(0, 240),
+          diff: questDiffNum(q.diff),
+          xp: Math.max(15, Math.min(60, Number(q.xp) || 25)),
+          slot: ['Sáng','Chiều','Tối'].includes(q.slot) ? q.slot : 'Tùy lúc',
+        }));
+        aiUpdated = true;
+      }
     }
   }
 
@@ -2096,32 +2117,115 @@ function stripMarkdownFences(raw) {
   return s;
 }
 
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const FALLBACK_GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
+
+function sanitizeSecret(v) {
+  return String(v || '').replace(/[\s\u200B-\u200D\uFEFF]+/g, '');
+}
+
+function isValidHttpUrl(u) {
+  try {
+    const x = new URL(u);
+    return x.protocol === 'https:' || x.protocol === 'http:';
+  } catch (_) {
+    return false;
+  }
+}
+
+function migrateLegacyModelOnce() {
+  if (localStorage.getItem('fq_model_migrated_v4') === '1') return;
+  const cur = sanitizeSecret(localStorage.getItem('fq_gemini_model'));
+  const legacy = new Set([
+    'gemini-2.0-flash', 'gemini-2.0-flash-001', 'gemini-2.0-flash-lite', 'gemini-2.0-flash-lite-001',
+    'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro',
+    'gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-3-pro-preview', 'gemini-3.1-flash-lite-preview', 'gemini-3.5-flash'
+  ]);
+  if (!cur || legacy.has(cur)) {
+    localStorage.setItem('fq_gemini_model', DEFAULT_GEMINI_MODEL);
+    if (cur && cur !== DEFAULT_GEMINI_MODEL) {
+      logAiEvent('Config', 'warn', `Tự nâng cấp model cũ "${cur}" → "${DEFAULT_GEMINI_MODEL}"`);
+    }
+  }
+  localStorage.setItem('fq_model_migrated_v4', '1');
+}
+
 function extractJsonSafe(raw) {
   const cleaned = stripMarkdownFences(raw);
-  const candidates = [];
-  if (cleaned) candidates.push(cleaned);
-  const match = cleaned.match(/\{[\s\S]*\}/);
-  if (match && match[0] !== cleaned) candidates.push(match[0]);
+  if (!cleaned) return { ok: false, error: 'AI trả về chuỗi rỗng' };
+  const candidates = [cleaned];
+  const start = cleaned.indexOf('{');
+  if (start >= 0) {
+    let depth = 0, inStr = false, esc = false;
+    for (let i = start; i < cleaned.length; i++) {
+      const ch = cleaned[i];
+      if (esc) { esc = false; continue; }
+      if (ch === '\\') { esc = true; continue; }
+      if (ch === '"') { inStr = !inStr; continue; }
+      if (inStr) continue;
+      if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          const slice = cleaned.slice(start, i + 1);
+          if (slice !== cleaned) candidates.push(slice);
+          break;
+        }
+      }
+    }
+  }
   for (const cand of candidates) {
-    try {
-      return { ok: true, data: JSON.parse(cand) };
-    } catch (_) {}
+    try { return { ok: true, data: JSON.parse(cand) }; } catch (_) {}
   }
   return { ok: false, error: 'Không parse được JSON hợp lệ từ phản hồi AI' };
 }
 
 function extractAiTextFromResponse(json) {
   if (!json || typeof json !== 'object') return '';
-  if (typeof json.text === 'string' && json.text.trim()) return json.text;
-  if (typeof json.reply === 'string' && json.reply.trim()) return json.reply;
-  if (json.data && typeof json.data.text === 'string' && json.data.text.trim()) return json.data.text;
-  if (json.output && typeof json.output === 'string' && json.output.trim()) return json.output;
+  for (const v of [json.text, json.reply, json?.data?.text, json.output]) {
+    if (typeof v === 'string' && v.trim()) return v.trim();
+  }
   const parts = json?.candidates?.[0]?.content?.parts;
   if (Array.isArray(parts)) {
-    const joined = parts.map(p => (typeof p?.text === 'string' ? p.text : '')).join('\n').trim();
-    if (joined) return joined;
+    const nonThought = parts
+      .filter(p => !p?.thought && typeof p?.text === 'string')
+      .map(p => p.text)
+      .join('\n')
+      .trim();
+    if (nonThought) return nonThought;
   }
   return '';
+}
+
+function getAiBlockHint(json) {
+  const br = json?.promptFeedback?.blockReason;
+  const fr = json?.candidates?.[0]?.finishReason;
+  if (br) return `blockReason=${br}`;
+  if (fr && fr !== 'STOP') return `finishReason=${fr}`;
+  return '';
+}
+
+function getAiHttpHint(reason) {
+  const map = {
+    http_400: 'Payload, tham số hoặc API Key không hợp lệ.',
+    http_403: 'API Key sai, bị khóa, hoặc bị giới hạn HTTP Referrer/domain.',
+    http_404: 'Model không tồn tại hoặc không khả dụng cho project/key này.',
+    http_429: 'Chạm giới hạn Free Tier (RPM/RPD) — đợi 1 phút rồi thử lại.',
+    http_503: 'Máy chủ Gemini đang quá tải tạm thời.',
+    timeout: 'Quá thời gian chờ mạng (timeout).',
+    network: 'Lỗi mạng hoặc CORS khi gọi endpoint.',
+  };
+  return map[reason] || '';
+}
+
+async function fetchWithTimeout(url, options, timeoutMs = 28000) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  } finally {
+    clearTimeout(tid);
+  }
 }
 
 async function parseHttpErrorDetail(res) {
@@ -2143,33 +2247,129 @@ function renderAiLogBox() {
     box.innerHTML = '<span class="muted">Chưa có log gọi AI trong phiên này.</span>';
     return;
   }
-  box.innerHTML = logs.slice(0, 12).map(l => {
+  box.innerHTML = logs.slice(0, 15).map(l => {
     const col = l.level === 'ok' ? '#68f0b8' : (l.level === 'warn' ? '#ffe066' : '#ff9ec0');
-    return `<div style="margin-bottom:5px;border-bottom:1px dashed rgba(255,255,255,.12);padding-bottom:4px">
+    return `<div style="margin-bottom:6px;border-bottom:1px dashed rgba(255,255,255,.14);padding-bottom:5px">
       <span style="color:#9ad4ff">[${escapeHtml(l.ts)}]</span>
       <strong style="color:${col}">${escapeHtml(l.stage)} (${escapeHtml(l.level)}):</strong>
       <span>${escapeHtml(l.message)}</span>
-      ${l.rawSnippet ? `<div style="color:#b7d4f2;font-size:10px;opacity:.85">↳ ${escapeHtml(l.rawSnippet)}</div>` : ''}
+      ${l.rawSnippet ? `<div style="color:#b7d4f2;font-size:10px;opacity:.88;margin-top:2px">↳ ${escapeHtml(l.rawSnippet)}</div>` : ''}
     </div>`;
   }).join('');
 }
 
 function getAiCfg() {
-  return {
-    key: (localStorage.getItem('fq_gemini_key') || '').trim(),
-    model: (localStorage.getItem('fq_gemini_model') || 'gemini-2.5-flash-lite').trim(),
-    proxy: (localStorage.getItem('fq_proxy_url') || '').trim(),
-  };
+  const key = sanitizeSecret(localStorage.getItem('fq_gemini_key'));
+  const model = sanitizeSecret(localStorage.getItem('fq_gemini_model')) || DEFAULT_GEMINI_MODEL;
+  const rawProxy = sanitizeSecret(localStorage.getItem('fq_proxy_url'));
+  const proxy = rawProxy && isValidHttpUrl(rawProxy) ? rawProxy : '';
+  return { key, model, proxy, badProxy: !!rawProxy && !proxy };
+}
+
+async function postGeminiWithFallback(stage, payload, timeoutMs = 28000) {
+  const cfg = getAiCfg();
+  if (cfg.badProxy) {
+    logAiEvent(stage, 'warn', 'Proxy URL không đúng định dạng http/https — bỏ qua Proxy.');
+  }
+  if (!cfg.key && !cfg.proxy) {
+    logAiEvent(stage, 'warn', 'Thiếu Gemini API Key và Proxy URL');
+    return { ok: false, reason: 'no_key', detail: 'Chưa nhập Gemini API Key hoặc Proxy URL' };
+  }
+
+  if (cfg.proxy) {
+    try {
+      const res = await fetchWithTimeout(cfg.proxy, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }, timeoutMs);
+      if (res.ok) return { ok: true, json: await res.json(), modelUsed: 'proxy' };
+      const detail = await parseHttpErrorDetail(res);
+      logAiEvent(stage, 'err', `Proxy http_${res.status}: ${detail}`);
+      if (!cfg.key) return { ok: false, reason: 'http_' + res.status, detail };
+      logAiEvent(stage, 'warn', 'Proxy lỗi → thử gọi trực tiếp bằng API Key');
+    } catch (err) {
+      const isTo = err?.name === 'AbortError';
+      const detail = String(err?.message || err || '').slice(0, 200);
+      logAiEvent(stage, 'err', `Proxy ${isTo ? 'timeout' : 'network'}: ${detail}`);
+      if (!cfg.key) return { ok: false, reason: isTo ? 'timeout' : 'network', detail };
+      logAiEvent(stage, 'warn', 'Proxy lỗi → thử gọi trực tiếp bằng API Key');
+    }
+  }
+
+  const models = [...new Set([cfg.model, ...FALLBACK_GEMINI_MODELS])];
+  let lastErr = { ok: false, reason: 'network', detail: '' };
+  for (let i = 0; i < models.length; i++) {
+    const m = models[i];
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
+    try {
+      const res = await fetchWithTimeout(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }, timeoutMs);
+      if (res.ok) {
+        const json = await res.json();
+        return { ok: true, json, modelUsed: m };
+      }
+      const detail = await parseHttpErrorDetail(res);
+      const reason = 'http_' + res.status;
+      logAiEvent(stage, 'err', `${reason} (${m}): ${detail} ${getAiHttpHint(reason)}`.trim());
+      lastErr = { ok: false, reason, detail, modelTried: m };
+      if ((res.status === 404 || res.status === 503) && i < models.length - 1) {
+        logAiEvent(stage, 'warn', `Tự thử model dự phòng: ${models[i + 1]}`);
+        continue;
+      }
+      return lastErr;
+    } catch (err) {
+      const isTo = err?.name === 'AbortError';
+      const reason = isTo ? 'timeout' : 'network';
+      const detail = String(err?.message || err || '').slice(0, 200);
+      logAiEvent(stage, 'err', `${reason} (${m}): ${detail} ${getAiHttpHint(reason)}`.trim());
+      return { ok: false, reason, detail, modelTried: m };
+    }
+  }
+  return lastErr;
+}
+
+async function listAvailableGeminiModels() {
+  const key = sanitizeSecret(document.getElementById('sGeminiKey').value || localStorage.getItem('fq_gemini_key'));
+  if (!key) {
+    showToast('Nhập Gemini API Key trước để kiểm tra model khả dụng!', { icon: 'key' });
+    return;
+  }
+  showToast('Đang tải danh sách model từ Google AI...', { icon: 'spark' });
+  try {
+    const res = await fetchWithTimeout(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
+      { method: 'GET' },
+      18000
+    );
+    if (!res.ok) {
+      const detail = await parseHttpErrorDetail(res);
+      logAiEvent('Models', 'err', `http_${res.status}: ${detail} ${getAiHttpHint('http_' + res.status)}`.trim());
+      showToast(`Không lấy được model (http_${res.status})`, { icon: 'warn', duration: 4500 });
+      return;
+    }
+    const json = await res.json();
+    const list = (json.models || [])
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => String(m.name || '').replace(/^models\//, ''))
+      .filter(n => n.startsWith('gemini-') && !n.includes('tts') && !n.includes('audio') && !n.includes('live'));
+    logAiEvent('Models', 'ok', `Tìm thấy ${list.length} model generateContent`, list.slice(0, 25).join(', '));
+    showToast(`Khả dụng ${list.length} model — xem chi tiết trong Log AI!`, { icon: 'check', duration: 4200 });
+  } catch (err) {
+    const isTo = err?.name === 'AbortError';
+    logAiEvent('Models', 'err', `${isTo ? 'timeout' : 'network'}: ${String(err?.message || err).slice(0, 180)}`);
+    showToast('Lỗi mạng khi tải danh sách model.', { icon: 'warn' });
+  }
 }
 
 async function callGeminiVision(dataUrl) {
-  const cfg = getAiCfg();
-  if (!cfg.key && !cfg.proxy) {
-    logAiEvent('Vision', 'warn', 'Thiếu Gemini API Key và Proxy URL');
-    return { ok: false, reason: 'no_key', detail: 'Chưa nhập Gemini API Key hoặc Proxy URL' };
-  }
-  const partsData = String(dataUrl || '').split(',');
-  const base64 = partsData.length > 1 ? partsData[1] : '';
+  const srcUrl = String(dataUrl || '');
+  const matchMime = srcUrl.match(/^data:(image\/[^;]+);base64,(.+)$/s);
+  const mimeType = matchMime ? matchMime[1] : 'image/jpeg';
+  const base64 = matchMime ? matchMime[2] : (srcUrl.includes(',') ? srcUrl.split(',')[1] : '');
   if (!base64) {
     logAiEvent('Vision', 'err', 'Ảnh đầu vào rỗng hoặc sai định dạng dataURL');
     return { ok: false, reason: 'bad_image', detail: 'Ảnh không hợp lệ' };
@@ -2188,89 +2388,62 @@ Trả về DUY NHẤT JSON hợp lệ, không markdown:
     contents: [{
       parts: [
         { text: prompt },
-        { inline_data: { mime_type: 'image/jpeg', data: base64 } }
+        { inline_data: { mime_type: mimeType, data: base64 } }
       ]
-    }]
+    }],
+    generationConfig: {
+      responseMimeType: 'application/json'
+    }
   };
-  const endpoint = cfg.proxy
-    ? cfg.proxy
-    : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
+  const post = await postGeminiWithFallback('Vision', payload, 30000);
+  if (!post.ok) return post;
 
-  try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) {
-      const detail = await parseHttpErrorDetail(res);
-      const reason = 'http_' + res.status;
-      logAiEvent('Vision', 'err', `${reason}: ${detail}`);
-      return { ok: false, reason, detail };
-    }
-    const json = await res.json();
-    const raw = extractAiTextFromResponse(json);
-    const extracted = extractJsonSafe(raw);
-    if (!extracted.ok) {
-      logAiEvent('Vision', 'err', extracted.error, raw);
-      return { ok: false, reason: 'parse', detail: raw.slice(0, 180) };
-    }
-    const parsed = extracted.data;
-    logAiEvent('Vision', 'ok', `Nhận diện: ${parsed.title || '(không tên)'} (${cfg.model})`);
-    return {
-      ok: true,
-      data: {
-        title: String(parsed.title || '').trim(),
-        category: normalizeWing(parsed.category),
-        rarity: RARITY_LIST.includes(parsed.rarity) ? parsed.rarity : 'Common',
-        short_note: String(parsed.short_note || '').trim(),
-        confidence: Math.max(0, Math.min(1, Number(parsed.confidence) || 0)),
-        needs_better_photo: !!parsed.needs_better_photo,
-        visual_clues: String(parsed.visual_clues || '').trim(),
-      }
-    };
-  } catch (err) {
-    const detail = String(err?.message || err || '').slice(0, 220);
-    logAiEvent('Vision', 'err', `network: ${detail}`);
-    return { ok: false, reason: 'network', detail };
+  const raw = extractAiTextFromResponse(post.json);
+  const blockHint = getAiBlockHint(post.json);
+  const extracted = extractJsonSafe(raw);
+  if (!extracted.ok) {
+    const errMsg = [extracted.error, blockHint].filter(Boolean).join(' • ');
+    logAiEvent('Vision', 'err', errMsg, raw);
+    return { ok: false, reason: 'parse', detail: (blockHint || raw || extracted.error).slice(0, 180) };
   }
+  const parsed = extracted.data;
+  const conf = Math.max(0, Math.min(1, Number(parsed.confidence) || 0));
+  logAiEvent('Vision', 'ok', `Nhận diện: ${parsed.title || '(không tên)'} (${post.modelUsed}, ${Math.round(conf * 100)}%)`);
+  return {
+    ok: true,
+    modelUsed: post.modelUsed,
+    data: {
+      title: String(parsed.title || '').trim(),
+      category: normalizeWing(parsed.category),
+      rarity: RARITY_LIST.includes(parsed.rarity) ? parsed.rarity : 'Common',
+      short_note: String(parsed.short_note || '').trim(),
+      confidence: conf,
+      needs_better_photo: !!parsed.needs_better_photo,
+      visual_clues: String(parsed.visual_clues || '').trim(),
+    }
+  };
 }
 
 async function callGeminiText(prompt) {
-  const cfg = getAiCfg();
-  if (!cfg.key && !cfg.proxy) {
-    logAiEvent('Text', 'warn', 'Chưa cấu hình API Key hoặc Proxy');
-    return { ok: false, reason: 'no_key', detail: 'Chưa cấu hình API Key hoặc Proxy' };
-  }
-  const endpoint = cfg.proxy
-    ? cfg.proxy
-    : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
-  try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-    });
-    if (!res.ok) {
-      const detail = await parseHttpErrorDetail(res);
-      const reason = 'http_' + res.status;
-      logAiEvent('Text', 'err', `${reason}: ${detail}`);
-      return { ok: false, reason, detail };
+  const payload = {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: {
+      responseMimeType: 'application/json'
     }
-    const json = await res.json();
-    const raw = extractAiTextFromResponse(json);
-    const extracted = extractJsonSafe(raw);
-    if (!extracted.ok) {
-      logAiEvent('Text', 'err', extracted.error, raw);
-      return { ok: false, reason: 'parse_json', detail: raw.slice(0, 180) };
-    }
-    logAiEvent('Text', 'ok', `Phản hồi JSON hợp lệ (${cfg.model})`);
-    return { ok: true, data: extracted.data };
-  } catch (err) {
-    const detail = String(err?.message || err || '').slice(0, 220);
-    logAiEvent('Text', 'err', `network: ${detail}`);
-    return { ok: false, reason: 'network', detail };
+  };
+  const post = await postGeminiWithFallback('Text', payload, 22000);
+  if (!post.ok) return post;
+
+  const raw = extractAiTextFromResponse(post.json);
+  const blockHint = getAiBlockHint(post.json);
+  const extracted = extractJsonSafe(raw);
+  if (!extracted.ok) {
+    const errMsg = [extracted.error, blockHint].filter(Boolean).join(' • ');
+    logAiEvent('Text', 'err', errMsg, raw);
+    return { ok: false, reason: 'parse_json', detail: (blockHint || raw || extracted.error).slice(0, 180) };
   }
+  logAiEvent('Text', 'ok', `Phản hồi JSON hợp lệ (${post.modelUsed})`);
+  return { ok: true, data: extracted.data, modelUsed: post.modelUsed };
 }
 
 async function videoFileToFrame(file) {
@@ -2282,9 +2455,17 @@ async function videoFileToFrame(file) {
     video.preload = 'metadata';
     video.src = url;
     await new Promise((resolve, reject) => {
-      video.onloadeddata = resolve;
-      video.onerror = () => reject(new Error('Video không hợp lệ'));
+      const tid = setTimeout(() => reject(new Error('Quá thời gian đọc video')), 12000);
+      video.onloadeddata = () => { clearTimeout(tid); resolve(); };
+      video.onerror = () => { clearTimeout(tid); reject(new Error('Video không hợp lệ')); };
     });
+    if (video.duration && video.duration > 0.2) {
+      await new Promise((resolve) => {
+        const tid = setTimeout(resolve, 1200);
+        video.onseeked = () => { clearTimeout(tid); resolve(); };
+        try { video.currentTime = Math.min(0.15, video.duration / 3); } catch (_) { clearTimeout(tid); resolve(); }
+      });
+    }
     const canvas = document.createElement('canvas');
     const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
     canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
@@ -2350,56 +2531,71 @@ async function runScanAi(seqArg, allowAutoSave = false) {
   const seq = seqArg || ++state.scanSeq;
   const vf = document.getElementById('scanViewfinder');
   const status = document.getElementById('scanStatusLine');
+  const runBtn = document.getElementById('runAiBtn');
   vf.classList.add('scanning');
+  runBtn.disabled = true;
   status.textContent = 'AI đang nhận diện vật thể...';
 
-  const res = await callGeminiVision(state.pendingScan.dataUrl);
-  if (seq !== state.scanSeq) return;
-  vf.classList.remove('scanning');
+  try {
+    const res = await callGeminiVision(state.pendingScan.dataUrl);
+    if (seq !== state.scanSeq || !state.pendingScan) return;
 
-  if (res.ok && res.data) {
-    if (res.data.title) document.getElementById('fTitle').value = res.data.title;
-    document.getElementById('fCategory').value = res.data.category;
-    document.getElementById('fRarity').value = res.data.rarity;
-    if (res.data.short_note) document.getElementById('fNote').value = res.data.short_note;
-    state.pendingScan.aiConfidence = res.data.confidence;
-    state.pendingScan.needsAiRetry = !!res.data.needs_better_photo || res.data.confidence < 0.62;
-    if (res.data.visual_clues) {
-      const note = res.data.short_note || '';
-      document.getElementById('fNote').value = [note, `Dấu hiệu ảnh: ${res.data.visual_clues}`].filter(Boolean).join(' • ');
-    }
-    // Re-check title duplicate
-    const dup2 = findDuplicateEntry(state.pendingScan.dHash, res.data.title);
-    state.pendingScan.dupMatch = dup2;
-    const dupBox = document.getElementById('dupAlertBox');
-    if (dup2 && !state.pendingScan.dupOverride) {
-      document.getElementById('dupAlertText').innerHTML = `${pxSvg('shield', 18)} <b>Phát hiện trùng:</b> ${escapeHtml(dup2.reason)} ("<b>${escapeHtml(dup2.entry.title)}</b>").`;
-      dupBox.classList.add('show');
-      status.textContent = 'AI xong nhưng phát hiện trùng lặp — tạm dừng tự lưu để bạn quyết định.';
-      return;
-    }
-    status.textContent = state.pendingScan.needsAiRetry
-      ? `AI mới nhận diện sơ bộ (${Math.round((res.data.confidence || 0) * 100)}%). Hãy kiểm tra ảnh/tên trước khi lưu.`
-      : `AI nhận diện: "${res.data.title}" (${res.data.category} • ${res.data.rarity}) — độ tin cậy ${Math.round(res.data.confidence * 100)}%.`;
-    if (allowAutoSave && !state.pendingScan.dupMatch && !state.pendingScan.needsAiRetry) {
-      await saveCurrentScan(true);
-    } else if (allowAutoSave && state.pendingScan.needsAiRetry) {
+    if (res.ok && res.data) {
+      if (res.data.title) document.getElementById('fTitle').value = res.data.title;
+      document.getElementById('fCategory').value = res.data.category;
+      document.getElementById('fRarity').value = res.data.rarity;
+      if (res.data.short_note) document.getElementById('fNote').value = res.data.short_note;
+      state.pendingScan.aiConfidence = res.data.confidence;
+      state.pendingScan.aiModel = res.modelUsed || getAiCfg().model;
+      state.pendingScan.needsAiRetry = !!res.data.needs_better_photo || res.data.confidence < 0.62;
+      if (res.data.visual_clues) {
+        const note = res.data.short_note || '';
+        document.getElementById('fNote').value = [note, `Dấu hiệu ảnh: ${res.data.visual_clues}`].filter(Boolean).join(' • ');
+      }
+      // Re-check title duplicate
+      const dup2 = findDuplicateEntry(state.pendingScan.dHash, res.data.title);
+      state.pendingScan.dupMatch = dup2;
+      const dupBox = document.getElementById('dupAlertBox');
+      if (dup2 && !state.pendingScan.dupOverride) {
+        document.getElementById('dupAlertText').innerHTML = `${pxSvg('shield', 18)} <b>Phát hiện trùng:</b> ${escapeHtml(dup2.reason)} ("<b>${escapeHtml(dup2.entry.title)}</b>").`;
+        dupBox.classList.add('show');
+        status.textContent = 'AI xong nhưng phát hiện trùng lặp — tạm dừng tự lưu để bạn quyết định.';
+        document.getElementById('saveEntryBtn').disabled = false;
+        return;
+      }
+      status.textContent = state.pendingScan.needsAiRetry
+        ? `AI mới nhận diện sơ bộ (${Math.round((res.data.confidence || 0) * 100)}%). Hãy kiểm tra ảnh/tên trước khi lưu.`
+        : `AI nhận diện: "${res.data.title}" (${res.data.category} • ${res.data.rarity}) — tin cậy ${Math.round(res.data.confidence * 100)}% (${res.modelUsed || ''}).`;
+      if (allowAutoSave && !state.pendingScan.dupMatch && !state.pendingScan.needsAiRetry) {
+        await saveCurrentScan(true);
+      } else if (allowAutoSave && state.pendingScan.needsAiRetry) {
+        document.getElementById('saveEntryBtn').disabled = false;
+        showToast('AI chưa đủ chắc chắn nên giữ ảnh trên khung ngắm để bạn kiểm tra.', { icon: 'spark' });
+      } else {
+        document.getElementById('saveEntryBtn').disabled = false;
+      }
+    } else {
+      state.pendingScan.needsAiRetry = true;
+      const linked = state.quests.find(x => x.id === state.linkedQuestId);
+      if (!document.getElementById('fTitle').value.trim()) {
+        const nextDex = state.entries.filter(e => !e.isSimulated).reduce((mx, e) => Math.max(mx, Number(e.dexNum) || 0), 0) + 1;
+        document.getElementById('fTitle').value = `Khám phá #${nextDex} (Nháp AI)`;
+      }
+      if (linked) document.getElementById('fCategory').value = linked.wing;
+      const hint = getAiHttpHint(res.reason);
+      status.textContent = res.reason === 'no_key'
+        ? 'Chưa nhập Gemini Key — vẫn giữ ảnh trên màn hình để đặt tên hoặc thêm Key rồi bấm "Quét AI".'
+        : `AI lỗi (${res.reason}): ${res.detail || ''} ${hint} — vẫn giữ ảnh để bấm "Quét AI" lại hoặc Lưu tay.`.trim();
       document.getElementById('saveEntryBtn').disabled = false;
-      showToast('AI chưa đủ chắc chắn nên giữ ảnh ở bản nháp để An kiểm tra, không tự lưu nhầm.', { icon: 'info' });
+      showToast(
+        res.reason === 'no_key' ? 'Chưa có API Key — đã giữ ảnh để bạn tự đặt tên hoặc thêm Key.' : `Quét AI lỗi (${res.reason}) — xem Log ở Cài đặt!`,
+        { icon: 'warn', duration: 4200 }
+      );
     }
-  } else {
-    state.pendingScan.needsAiRetry = true;
-    const linked = state.quests.find(x => x.id === state.linkedQuestId);
-    if (!document.getElementById('fTitle').value.trim()) {
-      document.getElementById('fTitle').value = `Khám phá #${state.entries.filter(e=>!e.isSimulated).length + 1} (Nháp AI)`;
-    }
-    if (linked) document.getElementById('fCategory').value = linked.wing;
-    const detailSuffix = res.detail ? ` (${res.reason}: ${res.detail})` : (res.reason ? ` (${res.reason})` : '');
-    status.textContent = res.reason === 'no_key'
-      ? 'Chưa nhập Gemini Key — đã tạo bản nháp để bạn đặt tên hoặc thử lại AI sau.'
-      : `AI tạm không phản hồi${detailSuffix} — đã gắn nhãn "Nháp AI" để không mất ảnh!`;
-    if (allowAutoSave && !state.pendingScan.dupMatch) {
-      await saveCurrentScan(true);
+  } finally {
+    if (seq === state.scanSeq) {
+      vf.classList.remove('scanning');
+      runBtn.disabled = !state.pendingScan?.dataUrl;
     }
   }
 }
@@ -2419,11 +2615,13 @@ async function saveCurrentScan(isAuto = false) {
     const videoUrl = document.getElementById('fVideoUrl').value.trim();
     const note = document.getElementById('fNote').value.trim();
     const pinned = document.getElementById('fPinned').checked;
-    const realCount = state.entries.filter(e => !e.isSimulated).length;
+    const maxDex = state.entries
+      .filter(e => !e.isSimulated)
+      .reduce((mx, e) => Math.max(mx, Number(e.dexNum) || 0), 0);
 
     const entry = {
       id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
-      dexNum: realCount + 1,
+      dexNum: maxDex + 1,
       title,
       category: wing,
       rarity,
@@ -2435,6 +2633,8 @@ async function saveCurrentScan(isAuto = false) {
       dHash: state.pendingScan.dHash,
       gps: state.pendingScan.gps || null,
       needsAiRetry: !!state.pendingScan.needsAiRetry,
+      aiConfidence: typeof state.pendingScan.aiConfidence === 'number' ? state.pendingScan.aiConfidence : null,
+      aiModel: state.pendingScan.aiModel || null,
       isDuplicate: !!(state.pendingScan.dupMatch && state.pendingScan.dupOverride),
       updates: [],
       isSimulated: false,
@@ -2471,6 +2671,7 @@ async function saveCurrentScan(isAuto = false) {
     // Reset form
     state.pendingScan = null;
     document.getElementById('scanFileInput').value = '';
+    document.getElementById('scanCameraInput').value = '';
     document.getElementById('scanPreviewArea').innerHTML = `${pxSvg('camera', 56, 'px-float')}<div><b>Chạm để chọn hoặc chụp ảnh tiếp theo</b></div><div class="muted">Tự nén • Chống trùng dHash • Gắn vào Bảo tàng</div>`;
     document.getElementById('fTitle').value = '';
     document.getElementById('fNote').value = '';
@@ -2571,21 +2772,44 @@ async function retryAiDrafts() {
   if (!drafts.length) { showToast('Không có thẻ Nháp AI nào cần quét lại!', { icon: 'check' }); return; }
   const cfg = getAiCfg();
   if (!cfg.key && !cfg.proxy) { showToast('Hãy nhập Gemini Key hoặc Proxy URL ở tab Cài đặt trước nhé!', { icon: 'key' }); return; }
-  let okCnt = 0;
-  for (const e of drafts.slice(0, 5)) {
-    const res = await callGeminiVision(getEntryThumb(e));
-    if (res.ok && res.data) {
-      e.title = res.data.title || e.title;
-      e.category = res.data.category;
-      e.rarity = res.data.rarity;
-      e.short_note = res.data.short_note || e.short_note;
-      e.needsAiRetry = false;
-      await idbPut('entries', e);
-      okCnt++;
+  const btn = document.getElementById('retryDraftBtn');
+  if (btn) btn.disabled = true;
+  const targets = drafts.slice(0, 10);
+  let okCnt = 0, lastErr = '';
+  try {
+    for (let i = 0; i < targets.length; i++) {
+      const e = targets[i];
+      showToast(`Đang quét lại thẻ ${i + 1}/${targets.length}...`, { icon: 'spark', duration: 1500 });
+      const res = await callGeminiVision(getEntryThumb(e));
+      if (res.ok && res.data) {
+        e.title = res.data.title || e.title;
+        e.category = res.data.category;
+        e.rarity = res.data.rarity;
+        const clueNote = res.data.visual_clues ? [res.data.short_note, `Dấu hiệu ảnh: ${res.data.visual_clues}`].filter(Boolean).join(' • ') : res.data.short_note;
+        e.short_note = clueNote || e.short_note;
+        e.aiConfidence = res.data.confidence;
+        e.aiModel = res.modelUsed || cfg.model;
+        e.needsAiRetry = !!res.data.needs_better_photo || res.data.confidence < 0.62;
+        await idbPut('entries', e);
+        okCnt++;
+      } else {
+        lastErr = `${res.reason}${res.detail ? ': ' + res.detail.slice(0, 90) : ''}`;
+        if (['no_key', 'http_403', 'http_429'].includes(res.reason)) break;
+      }
+      if (i < targets.length - 1) await new Promise(r => setTimeout(r, 350));
     }
+    if (okCnt > 0) queueCloudSync();
+    const extra = drafts.length > 10 ? ' (tối đa 10 thẻ/lượt)' : '';
+    showToast(
+      okCnt === targets.length
+        ? `Đã quét lại xong ${okCnt}/${targets.length} thẻ Nháp AI!${extra}`
+        : `Quét được ${okCnt}/${targets.length} thẻ${lastErr ? ' — lỗi: ' + lastErr : ''}${extra}`,
+      { icon: okCnt ? 'spark' : 'warn', duration: 4800 }
+    );
+    renderAll();
+  } finally {
+    if (btn) btn.disabled = false;
   }
-  showToast(`Đã quét lại xong ${okCnt}/${Math.min(5, drafts.length)} thẻ Nháp AI!`, { icon: 'spark' });
-  renderAll();
 }
 
 // =========================================================================
@@ -2913,6 +3137,7 @@ function openDetailModal(id) {
     <div class="field"><label>Ghi chú</label><textarea class="textarea" id="dNote">${escapeHtml(getEntryNote(e))}</textarea></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
       <button class="btn btn-primary btn-sm" id="dSaveBtn">${pxSvg('save',16)} Lưu thay đổi</button>
+      ${thumb && !e.isSimulated ? `<button class="btn btn-gold btn-sm" id="dRescanAiBtn" type="button">${pxSvg('spark',16)} Quét AI lại</button>` : ''}
       <button class="btn btn-soft btn-sm" id="dPinBtn">${pxSvg('star',16)} ${e.pinned?'Bỏ ghim':'Ghim sao'}</button>
       ${safeHref(e.videoUrl) ? `<a class="btn btn-em btn-sm" href="${escapeHtml(safeHref(e.videoUrl))}" target="_blank" rel="noopener">${pxSvg('video',16)} Mở Video</a>` : ''}
       ${e.gps ? `<span class="chip chip-em">${pxSvg('gps',14)} ${e.gps.lat.toFixed(4)}, ${e.gps.lng.toFixed(4)}</span>` : ''}
@@ -2944,13 +3169,44 @@ function openDetailModal(id) {
     e.location = document.getElementById('dLoc').value.trim();
     e.short_note = document.getElementById('dNote').value.trim();
     await idbPut('entries', e);
+    queueCloudSync();
     showToast('Đã cập nhật thẻ!', { icon: 'check' });
     closeDetailModal();
     renderAll();
   };
+  const dRescanBtn = document.getElementById('dRescanAiBtn');
+  if (dRescanBtn) {
+    dRescanBtn.onclick = async () => {
+      dRescanBtn.disabled = true;
+      showToast('Đang quét AI lại cho thẻ này...', { icon: 'spark' });
+      try {
+        const res = await callGeminiVision(thumb);
+        if (res.ok && res.data) {
+          if (res.data.title) document.getElementById('dTitle').value = res.data.title;
+          document.getElementById('dCat').value = res.data.category;
+          document.getElementById('dRarity').value = res.data.rarity;
+          const noteTxt = res.data.visual_clues
+            ? [res.data.short_note, `Dấu hiệu ảnh: ${res.data.visual_clues}`].filter(Boolean).join(' • ')
+            : res.data.short_note;
+          if (noteTxt) document.getElementById('dNote').value = noteTxt;
+          e.aiConfidence = res.data.confidence;
+          e.aiModel = res.modelUsed || getAiCfg().model;
+          e.needsAiRetry = !!res.data.needs_better_photo || res.data.confidence < 0.62;
+          await idbPut('entries', e);
+          queueCloudSync();
+          showToast(`AI đã cập nhật (${Math.round(res.data.confidence * 100)}%) — bấm "Lưu thay đổi" để chốt!`, { icon: 'check', duration: 4200 });
+        } else {
+          showToast(`AI lỗi (${res.reason}): ${res.detail || ''}`, { icon: 'warn', duration: 4500 });
+        }
+      } finally {
+        dRescanBtn.disabled = false;
+      }
+    };
+  }
   document.getElementById('dPinBtn').onclick = async () => {
     e.pinned = !e.pinned;
     await idbPut('entries', e);
+    queueCloudSync();
     openDetailModal(e.id);
     renderMuseumTab();
   };
@@ -2958,6 +3214,7 @@ function openDetailModal(id) {
     await saveSnapshot(`Trước khi xóa "${e.title}"`);
     await idbDel('entries', e.id);
     state.entries = state.entries.filter(x => x.id !== e.id);
+    queueCloudSync();
     closeDetailModal();
     showToast(`Đã xóa "${e.title}" (có Snapshot khôi phục!).`, { icon: 'trash' });
     renderAll();
@@ -2976,6 +3233,7 @@ function openDetailModal(id) {
         photo_thumb: dataUrl,
       });
       await idbPut('entries', e);
+      queueCloudSync();
       await awardXp(15, `Cập nhật Before/After: ${e.title}`, { skipBuff: true });
       openDetailModal(e.id);
       renderMuseumTab();
@@ -2990,7 +3248,7 @@ function closeDetailModal() { document.getElementById('detailModal').classList.r
 // =========================================================================
 function exportJson() {
   const payload = {
-    app: 'FieldQuestRPG_v3_3',
+    app: 'FieldQuestRPG_v3_4',
     exportedAt: new Date().toISOString(),
     meta: state.meta,
     entries: state.entries,
@@ -3088,7 +3346,7 @@ async function ensureFirebase() {
         if (nextUid) {
           await pullCloudFull(true);
         } else {
-          await rollQuests(true);
+          await rollQuests(true, false);
           renderAll();
         }
       }
@@ -3138,7 +3396,7 @@ async function pullCloudFull(silent = false) {
     const snap = await userRef.get();
     if (!snap.exists) {
       await resetLocalSessionForUser(uid);
-      await rollQuests(true);
+      await rollQuests(true, false);
       await pushCloud(true);
       renderAll();
       if (!silent) showToast('Đã khởi tạo hồ sơ Cloud mới cho tài khoản này!', { icon: 'cloud' });
@@ -3152,7 +3410,7 @@ async function pullCloudFull(silent = false) {
     await idbClear('quests');
     state.quests = Array.isArray(d.quests) && d.quests.length ? d.quests : [];
     for (const q of state.quests) await idbPut('quests', q);
-    if (!state.quests.length) await rollQuests(true);
+    if (!state.quests.length) await rollQuests(true, false);
 
     const subSnap = await userRef.collection('entries').get();
     const mergedMap = new Map();
@@ -3268,8 +3526,8 @@ function renderHud() {
 
   const cfg = getAiCfg();
   const aiEl = document.getElementById('pillAi');
-  if (cfg.proxy) { aiEl.className = 'stat-pill ok'; aiEl.innerHTML = `${pxSvg('spark', 14)} AI: Proxy`; document.getElementById('settingsAiChip').textContent = 'Đang dùng Proxy'; }
-  else if (cfg.key) { aiEl.className = 'stat-pill ok'; aiEl.innerHTML = `${pxSvg('spark', 14)} AI: Sẵn sàng`; document.getElementById('settingsAiChip').textContent = 'Đã gắn API Key'; }
+  if (cfg.proxy) { aiEl.className = 'stat-pill ok'; aiEl.innerHTML = `${pxSvg('spark', 14)} AI: Proxy`; document.getElementById('settingsAiChip').textContent = cfg.key ? `Proxy (+Key fallback)` : 'Đang dùng Proxy'; }
+  else if (cfg.key) { aiEl.className = 'stat-pill ok'; aiEl.innerHTML = `${pxSvg('spark', 14)} AI: Sẵn sàng`; document.getElementById('settingsAiChip').textContent = `Key • ${cfg.model}`; }
   else { aiEl.className = 'stat-pill warn'; aiEl.innerHTML = `${pxSvg('key', 14)} AI: Nháp offline`; document.getElementById('settingsAiChip').textContent = 'Chưa có Key'; }
   updateCloudUi();
 }
@@ -3282,8 +3540,9 @@ function renderQuestsTab() {
 
   grid.innerHTML = state.quests.map(q => {
     const w = WING_META[q.wing] || WING_META['Sinh học'];
+    const diffLv = questDiffNum(q.diff);
     const stars = Array.from({ length: 3 }, (_, i) =>
-      i < q.diff ? pxSvg('star', 14) : `<span style="opacity:.25">${pxSvg('star', 14)}</span>`
+      i < diffLv ? pxSvg('star', 14) : `<span style="opacity:.25">${pxSvg('star', 14)}</span>`
     ).join('');
     return `
       <div class="q-poster ${q.done?'done':''} ${q.perkBoost && !q.done?'perk-bias':''}">
@@ -3400,6 +3659,7 @@ async function togglePinEntry(id) {
   if (!e) return;
   e.pinned = !e.pinned;
   await idbPut('entries', e);
+  queueCloudSync();
   playSfx('tap');
   renderMuseumTab();
 }
@@ -3543,7 +3803,7 @@ function renderLootTab() {
 
 function renderSettingsTab() {
   document.getElementById('sGeminiKey').value = localStorage.getItem('fq_gemini_key') || '';
-  document.getElementById('sGeminiModel').value = localStorage.getItem('fq_gemini_model') || 'gemini-2.5-flash-lite';
+  document.getElementById('sGeminiModel').value = sanitizeSecret(localStorage.getItem('fq_gemini_model')) || DEFAULT_GEMINI_MODEL;
   document.getElementById('sProxyUrl').value = localStorage.getItem('fq_proxy_url') || '';
   document.getElementById('sFirebaseJson').value = localStorage.getItem('fq_firebase_cfg') || '';
   renderAiLogBox();
@@ -3657,14 +3917,13 @@ function bindUiEvents() {
 
   // Scan
   document.getElementById('scanViewfinder').onclick = () => document.getElementById('scanFileInput').click();
-  document.getElementById('capturePhotoBtn').onclick = () => document.getElementById('scanFileInput').click();
-  document.getElementById('pickPhotoBtn').onclick = () => {
-    const inp = document.getElementById('scanFileInput');
-    inp.removeAttribute('capture');
-    inp.click();
-    setTimeout(() => inp.setAttribute('capture', 'environment'), 800);
-  };
+  document.getElementById('capturePhotoBtn').onclick = () => document.getElementById('scanCameraInput').click();
+  document.getElementById('pickPhotoBtn').onclick = () => document.getElementById('scanFileInput').click();
   document.getElementById('recordVideoBtn').onclick = () => document.getElementById('scanVideoInput').click();
+  document.getElementById('scanCameraInput').onchange = (e) => {
+    handleScanFile(e.target.files?.[0]);
+    e.target.value = '';
+  };
   document.getElementById('scanFileInput').onchange = (e) => {
     handleScanFile(e.target.files?.[0]);
     e.target.value = '';
@@ -3689,6 +3948,7 @@ function bindUiEvents() {
   document.getElementById('dupCancelBtn').onclick = () => {
     state.pendingScan = null;
     document.getElementById('scanFileInput').value = '';
+    document.getElementById('scanCameraInput').value = '';
     document.getElementById('dupAlertBox').classList.remove('show');
     document.getElementById('scanPreviewArea').innerHTML = `${pxSvg('camera', 56, 'px-float')}<div><b>Đã hủy ảnh nghi trùng — chọn ảnh khác nhé</b></div>`;
     document.getElementById('runAiBtn').disabled = true;
@@ -3763,29 +4023,66 @@ function bindUiEvents() {
   document.getElementById('celebrateModal').addEventListener('click', (e) => { if (e.target.id === 'celebrateModal') pulseCelebrateLock(); });
 
   // Settings
+  function persistAiInputs() {
+    const cleanKey = sanitizeSecret(document.getElementById('sGeminiKey').value);
+    const cleanModel = sanitizeSecret(document.getElementById('sGeminiModel').value) || DEFAULT_GEMINI_MODEL;
+    const cleanProxy = sanitizeSecret(document.getElementById('sProxyUrl').value);
+    if (cleanProxy && !isValidHttpUrl(cleanProxy)) {
+      showToast('Proxy URL phải bắt đầu bằng http:// hoặc https://', { icon: 'warn', duration: 4000 });
+      return false;
+    }
+    document.getElementById('sGeminiKey').value = cleanKey;
+    document.getElementById('sGeminiModel').value = cleanModel;
+    document.getElementById('sProxyUrl').value = cleanProxy;
+    localStorage.setItem('fq_gemini_key', cleanKey);
+    localStorage.setItem('fq_gemini_model', cleanModel);
+    localStorage.setItem('fq_proxy_url', cleanProxy);
+    localStorage.setItem('fq_model_migrated_v4', '1');
+    return true;
+  }
   document.getElementById('saveAiBtn').onclick = () => {
-    localStorage.setItem('fq_gemini_key', document.getElementById('sGeminiKey').value.trim());
-    localStorage.setItem('fq_gemini_model', document.getElementById('sGeminiModel').value.trim() || 'gemini-2.5-flash-lite');
-    localStorage.setItem('fq_proxy_url', document.getElementById('sProxyUrl').value.trim());
+    if (!persistAiInputs()) return;
     renderHud();
     showToast('Đã lưu cấu hình Gemini AI / Proxy!', { icon: 'key' });
   };
+  document.getElementById('toggleKeyVisBtn').onclick = () => {
+    const inp = document.getElementById('sGeminiKey');
+    const btn = document.getElementById('toggleKeyVisBtn');
+    const isPw = inp.type === 'password';
+    inp.type = isPw ? 'text' : 'password';
+    btn.textContent = isPw ? 'Ẩn' : 'Hiện';
+  };
+  document.getElementById('clearProxyBtn').onclick = () => {
+    document.getElementById('sProxyUrl').value = '';
+    localStorage.removeItem('fq_proxy_url');
+    renderHud();
+    showToast('Đã xóa Proxy URL — app sẽ gọi thẳng bằng API Key.', { icon: 'check' });
+  };
+  document.getElementById('listModelsBtn').onclick = () => {
+    persistAiInputs();
+    listAvailableGeminiModels();
+  };
   document.getElementById('testAiBtn').onclick = async () => {
-    localStorage.setItem('fq_gemini_key', document.getElementById('sGeminiKey').value.trim());
-    localStorage.setItem('fq_gemini_model', document.getElementById('sGeminiModel').value.trim() || 'gemini-2.5-flash-lite');
-    localStorage.setItem('fq_proxy_url', document.getElementById('sProxyUrl').value.trim());
+    if (!persistAiInputs()) return;
+    const btn = document.getElementById('testAiBtn');
+    btn.disabled = true;
     renderHud();
     showToast('Đang kiểm tra kết nối Gemini AI...', { icon: 'spark' });
-    const res = await callGeminiText('Trả về JSON: {"ok":true}');
-    if (res.ok) showToast('Kết nối AI thành công!', { icon: 'check' });
-    else showToast(`AI lỗi (${res.reason}): ${res.detail || ''}`, { icon: 'warn', duration: 5000 });
-    renderAiLogBox();
+    try {
+      const res = await callGeminiText('Trả về JSON: {"ok":true}');
+      if (res.ok) showToast(`Kết nối AI thành công! (${res.modelUsed || ''})`, { icon: 'check' });
+      else showToast(`AI lỗi (${res.reason}): ${res.detail || ''}`, { icon: 'warn', duration: 5200 });
+    } finally {
+      btn.disabled = false;
+      renderAiLogBox();
+    }
   };
   document.querySelectorAll('.model-pick').forEach(btn => {
     btn.onclick = () => {
-      const m = btn.getAttribute('data-model') || 'gemini-2.5-flash-lite';
+      const m = btn.getAttribute('data-model') || DEFAULT_GEMINI_MODEL;
       document.getElementById('sGeminiModel').value = m;
       localStorage.setItem('fq_gemini_model', m);
+      localStorage.setItem('fq_model_migrated_v4', '1');
       renderHud();
       showToast(`Đã chọn model ${m}`, { icon: 'spark' });
     };
@@ -3814,6 +4111,7 @@ function bindUiEvents() {
 }
 
 (async function boot() {
+  migrateLegacyModelOnce();
   renderStaticIcons();
   try {
     await openDB();
