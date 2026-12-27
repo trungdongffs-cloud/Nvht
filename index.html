@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1e5ca8">
-<title>FieldQuest RPG v3.3 — Bảng Nhiệm Vụ & Bảo Tàng Pixel</title>
+<title>FieldQuest RPG — Bảng Nhiệm Vụ & Bảo Tàng Pixel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
@@ -522,9 +522,9 @@ html[data-theme="night"] .tcg-art{background:radial-gradient(circle at 50% 40%,#
   position:relative;border-radius:18px;overflow:hidden;
   border:2.5px solid var(--border-gold);
   background:radial-gradient(circle at 50% 45%,#102b52,#071428);
-  height:430px;touch-action:none;
+  height:430px;touch-action:pan-y;
 }
-.cellmap-canvas{width:100%;height:100%;display:block;cursor:grab}
+.cellmap-canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y;}
 .cellmap-canvas:active{cursor:grabbing}
 .map-controls{
   position:absolute;right:10px;bottom:10px;display:flex;gap:6px;z-index:4;
@@ -686,7 +686,7 @@ body{padding-bottom:112px!important;background-attachment:scroll!important;overf
   <header class="hud">
     <div class="hud-top">
       <div class="hero-id">
-        <div class="avatar-slot" id="hudAvatarBtn" title="Mở Túi Loot & Linh thú">
+        <div class="avatar-slot" id="hudAvatarBtn" title="Mở Kho Phần Thưởng">
           <div id="hudAvatarSprite"></div>
           <span class="avatar-lvl px-font" id="hudLvlBadge">LV.1</span>
         </div>
@@ -798,20 +798,23 @@ body{padding-bottom:112px!important;background-attachment:scroll!important;overf
       </div>
 
       <div class="toggle-row">
-        <span>Vừa chọn ảnh → AI tự phân tích &amp; tự lưu</span>
+        <span>Chọn/chụp ảnh → AI tự nhận diện; chỉ tự lưu khi đủ chắc chắn</span>
         <label class="switch"><input type="checkbox" id="autoPipelineToggle" checked><span class="slider"></span></label>
       </div>
 
       <div class="scan-grid">
         <div>
-          <input type="file" id="scanFileInput" accept="image/*" hidden>
+          <input type="file" id="scanFileInput" accept="image/*" capture="environment" hidden>
+          <input type="file" id="scanVideoInput" accept="video/*" capture="environment" hidden>
           <input type="file" id="mergeFileInput" accept="application/json,.json" hidden>
           <div class="viewfinder" id="scanViewfinder">
             <div class="scanline"></div>
             <div id="scanPreviewArea"></div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-            <button class="btn btn-primary" id="pickPhotoBtn" style="flex:1"></button>
+            <button class="btn btn-primary" id="capturePhotoBtn" style="flex:1" type="button">📷 Chụp ảnh</button>
+            <button class="btn btn-soft" id="pickPhotoBtn" style="flex:1" type="button">🖼️ Tải ảnh</button>
+            <button class="btn btn-soft" id="recordVideoBtn" style="flex:1" type="button">🎥 Quay video</button>
             <button class="btn btn-gold" id="runAiBtn" disabled></button>
           </div>
           <div class="dup-alert" id="dupAlertBox">
@@ -821,7 +824,7 @@ body{padding-bottom:112px!important;background-attachment:scroll!important;overf
               <button class="btn btn-pink btn-xs" id="dupOverrideBtn">Vẫn cho phép lưu trùng</button>
             </div>
           </div>
-          <div class="muted" id="scanStatusLine">Sẵn sàng chụp ảnh khám phá. Khiên dHash tự chống trùng lặp!</div>
+          <div class="muted" id="scanStatusLine">Chụp/tải ảnh → AI tự nhận diện và kiểm tra trùng. Ảnh nhận diện chưa chắc chắn sẽ được giữ ở bản nháp để bạn xác nhận. Video hiện dùng khung hình đại diện.</div>
         </div>
 
         <div>
@@ -914,9 +917,6 @@ body{padding-bottom:112px!important;background-attachment:scroll!important;overf
       </div>
 
       <div class="action-strip">
-        <label class="chip chip-blue" style="cursor:pointer;padding:5px 9px">
-          <input type="checkbox" id="mIncludeSim" style="margin:0 4px 0 0"> Kèm Giả lập (Giả Kim)
-        </label>
         <button class="btn btn-danger btn-xs" id="cleanDupBtn"></button>
         <button class="btn btn-soft btn-xs" id="mergeBucketsBtn"></button>
         <button class="btn btn-gold btn-xs" id="restoreSnapBtn" disabled></button>
@@ -924,42 +924,6 @@ body{padding-bottom:112px!important;background-attachment:scroll!important;overf
       </div>
 
       <div id="museumContainer"></div>
-    </div>
-  </section>
-
-  <!-- ===== TAB 4: GIẢ KIM (GIẢ LẬP) ===== -->
-  <section class="tab" id="tab-alchemy">
-    <div class="card">
-      <div class="sec-head">
-        <div class="sec-title" id="alcTitle"></div>
-        <span class="chip chip-gold" id="alcQuotaChip">0/5 lượt mới</span>
-      </div>
-      <div class="muted" style="margin-bottom:10px">
-        Khu mô phỏng tách biệt khỏi Bảo tàng thật. Công thức đã khám phá lưu miễn phí (0 lượt). Trần độ hiếm <b>Epic</b> (lên <b>Legendary</b> khi phối đủ <b>3 món khác nhau từ 2 Cánh</b> trở lên).
-      </div>
-      <div class="alc-slots" id="alcSlots"></div>
-      <div class="field">
-        <label for="alcManualInput">Hoặc gõ nguyên liệu nhanh (bấm + để thêm)</label>
-        <div style="display:flex;gap:6px">
-          <input class="input" id="alcManualInput" placeholder="VD: Lá dứa, Giọt sương, Đá cuội...">
-          <button class="btn btn-soft btn-sm" id="alcAddManualBtn" type="button">+ Thêm</button>
-        </div>
-      </div>
-      <div class="muted" style="margin-bottom:4px;font-weight:700">Chọn nhanh từ Bảo tàng thật của bạn:</div>
-      <div class="chip-picker" id="alcQuickPicker"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <button class="btn btn-em" id="alcBrewBtn" style="flex:1"></button>
-        <button class="btn btn-soft" id="alcClearBtn">Làm trống</button>
-      </div>
-      <div id="alcResultBox"></div>
-    </div>
-
-    <div class="card">
-      <div class="sec-head">
-        <div class="sec-title" id="alcCodexTitle"></div>
-        <span class="chip chip-blue" id="alcXpChip">0 XP hôm nay</span>
-      </div>
-      <div class="tcg-grid" id="alcCodexGrid"></div>
     </div>
   </section>
 
@@ -988,26 +952,9 @@ body{padding-bottom:112px!important;background-attachment:scroll!important;overf
     </div>
   </section>
 
-  <!-- ===== TAB 6: TÚI LOOT & LINH THÚ ===== -->
+  <!-- ===== TAB 6: KHO PHẦN THƯỞNG ===== -->
   <section class="tab" id="tab-loot">
     <div class="card">
-      <div class="pet-showcase">
-        <div class="pet-stage" id="petStageSprite"></div>
-        <div class="pet-info">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span class="pet-name" id="petName">Linh Thú Lam Ngọc</span>
-            <span class="chip chip-gold px-font" id="petStageChip">DORMANT</span>
-          </div>
-          <div class="muted" id="petDesc" style="margin-top:3px"></div>
-          <div class="xp-row" style="margin-top:7px">
-            <div class="xp-track"><div class="xp-fill" id="petXpFill"></div></div>
-            <span class="muted px-font" id="petFeedCount" style="font-size:10px">0/3</span>
-          </div>
-          <div class="pet-stats" id="petStats"></div>
-          <button class="btn btn-em btn-sm" id="feedAllPetBtn"></button>
-        </div>
-      </div>
-
       <div class="sec-head">
         <div class="sec-title" id="lootTitle"></div>
         <button class="btn btn-soft btn-xs" id="unequipBtn"></button>
@@ -1811,8 +1758,11 @@ async function feedAllUnfedToPet() {
 // =========================================================================
 async function rollQuests(quiet = false) {
   const lensOn = isPerkActive('lens');
-  const bioPool = QUEST_POOL.filter(q => q.wing === 'Sinh học');
-  const otherPool = QUEST_POOL.filter(q => q.wing !== 'Sinh học');
+  const recentQuestNames = new Set((state.meta.questHistory || []).slice(-50).map(q => normText(q.title)));
+  const freshPool = QUEST_POOL.filter(q => !recentQuestNames.has(normText(q.title)));
+  const availablePool = freshPool.length >= 3 ? freshPool : QUEST_POOL;
+  const bioPool = availablePool.filter(q => q.wing === 'Sinh học');
+  const otherPool = availablePool.filter(q => q.wing !== 'Sinh học');
   const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
 
   const chosen = [];
@@ -1821,14 +1771,54 @@ async function rollQuests(quiet = false) {
     chosen.push(...shuffle(bioPool).slice(0, 2));
     chosen.push(shuffle(otherPool)[0]);
   } else {
-    const pickBio = shuffle(bioPool)[0];
-    const rest = shuffle(QUEST_POOL.filter(q => q.title !== pickBio.title)).slice(0, 2);
+    const pickBio = shuffle(bioPool)[0] || shuffle(availablePool)[0];
+    const rest = shuffle(availablePool.filter(q => q.title !== pickBio.title)).slice(0, 2);
     chosen.push(pickBio, ...rest);
   }
 
-  // Clear old quests and save 3 fresh suggestions
+  // Ask Gemini for a fresh, practical quest set whenever AI is configured.
+  // If AI is unavailable or returns invalid data, use the built-in quest pool.
+  let questSource = chosen;
+  let aiUpdated = false;
+  const recentDiscoveries = state.entries.filter(e => !e.isSimulated).slice(0, 35)
+    .map(e => `${e.title} (${normalizeWing(e.category)}, ${e.location || 'chưa rõ địa điểm'})`);
+  const completedHistory = (state.meta.questHistory || []).slice(-35)
+    .map(q => `${q.title} [${q.wing || 'khác'}]`);
+  const aiPrompt = `Bạn là bộ não thiết kế nhiệm vụ của FieldQuest RPG, chuyên gia đa dạng sinh học và khám phá đời sống tại Việt Nam.
+Hãy tạo CHÍNH XÁC 3 nhiệm vụ mới, thực tế, an toàn, không cần mua dụng cụ và có thể làm tại nhà hoặc nơi công cộng.
+DỮ LIỆU BẢO TÀNG ĐÃ GHI NHẬN: ${JSON.stringify(recentDiscoveries)}
+NHIỆM VỤ ĐÃ HOÀN THÀNH GẦN ĐÂY: ${JSON.stringify(completedHistory)}
+BẮT BUỘC:
+- Không tạo lại nhiệm vụ đã hoàn thành hoặc nhiệm vụ có ý tưởng quá giống dữ liệu lịch sử.
+- Cá nhân hóa dựa trên những gì người chơi đã sưu tầm; ưu tiên mở rộng sang góc nhìn, nhóm sinh vật, dấu hiệu, tương tác sinh thái hoặc hiện tượng CHƯA được ghi nhận.
+- Nếu người chơi đã có nhiều ảnh về một nhóm, không giao thêm nhiệm vụ chụp lại nhóm đó theo cách chung chung.
+- Nhiệm vụ phải có hành động quan sát cụ thể, tiêu chí hoàn thành rõ ràng và đầu ra có thể xác minh bằng ảnh/ghi chú.
+- Không yêu cầu chạm, bắt, cho ăn, làm hại, di chuyển sinh vật; không xâm nhập nơi riêng tư hoặc tiếp xúc nguy hiểm.
+- Đa dạng giữa Sinh học, Ẩm thực, Hiện tượng, Đời sống. ${lensOn ? 'Ít nhất 2 nhiệm vụ thuộc Sinh học.' : ''}
+- Chỉ dùng độ khó Dễ, Vừa, Khó; XP 15–60; không thưởng quá mức.
+Trả về duy nhất JSON hợp lệ: {"quests":[{"wing":"Sinh học|Ẩm thực|Hiện tượng|Đời sống","title":"tên ngắn","desc":"hướng dẫn cụ thể + tiêu chí hoàn thành","diff":"Dễ|Vừa|Khó","xp":20,"slot":"Sáng|Chiều|Tối"}]}.`;
+  const aiResult = await callGeminiText(aiPrompt);
+  if (aiResult.ok && Array.isArray(aiResult.data?.quests)) {
+    const valid = aiResult.data.quests.slice(0, 3).filter(q =>
+      q && typeof q.title === 'string' && q.title.trim() &&
+      typeof q.desc === 'string' && q.desc.trim()
+    );
+    if (valid.length === 3) {
+      questSource = valid.map(q => ({
+        wing: normalizeWing(q.wing),
+        title: q.title.trim().slice(0, 70),
+        desc: q.desc.trim().slice(0, 240),
+        diff: ['Dễ','Vừa','Khó'].includes(q.diff) ? q.diff : 'Vừa',
+        xp: Math.max(15, Math.min(60, Number(q.xp) || 25)),
+        slot: ['Sáng','Chiều','Tối'].includes(q.slot) ? q.slot : 'Tùy lúc',
+      }));
+      aiUpdated = true;
+    }
+  }
+
+  // Replace the board with three new quests and persist them.
   await idbClear('quests');
-  state.quests = chosen.map((q, idx) => ({
+  state.quests = questSource.map((q, idx) => ({
     id: `q_${Date.now()}_${idx}`,
     wing: q.wing,
     title: q.title,
@@ -1843,7 +1833,7 @@ async function rollQuests(quiet = false) {
   renderQuestsTab();
   if (!quiet) {
     playSfx('tap');
-    showToast(lensOn ? 'Đã đổi 3 Quest (Kính Lúp Cổ ưu tiên Sinh học)!' : 'Đã đổi 3 nhiệm vụ gợi ý mới!', { icon: 'dice' });
+    showToast(aiUpdated ? 'Gemini đã tạo 3 nhiệm vụ khám phá mới!' : 'Đã làm mới 3 nhiệm vụ mẫu. Thêm Gemini API Key để AI tự tạo nhiệm vụ mới.', { icon: aiUpdated ? 'spark' : 'dice' });
   }
 }
 
@@ -1852,6 +1842,10 @@ async function completeQuest(qid) {
   if (!q || q.done) return;
   q.done = true;
   await idbPut('quests', q);
+  if (!state.meta.questHistory) state.meta.questHistory = [];
+  state.meta.questHistory.push({ title: q.title, wing: q.wing, completedAt: Date.now() });
+  state.meta.questHistory = state.meta.questHistory.slice(-100);
+  await saveMeta();
   await awardXp(q.xp, `Hoàn thành Quest: ${q.title}`);
 
   // Combo 3 món tracker
@@ -1868,6 +1862,13 @@ async function completeQuest(qid) {
   if (state.linkedQuestId === qid) state.linkedQuestId = null;
   renderQuestsTab();
   renderScanQuestBanner();
+
+  // When the board is fully completed, generate the next adaptive set automatically.
+  if (state.quests.length && state.quests.every(x => x.done)) {
+    setTimeout(() => rollQuests(true).catch(() => {
+      showToast('Chưa làm mới được nhiệm vụ; An có thể thử lại khi mạng ổn định.', { icon: 'warn' });
+    }), 900);
+  }
 }
 
 function startQuestScan(qid) {
@@ -2075,8 +2076,16 @@ async function callGeminiVision(dataUrl) {
   const cfg = getAiCfg();
   if (!cfg.key && !cfg.proxy) return { ok: false, reason: 'no_key' };
   const base64 = dataUrl.split(',')[1];
-  const prompt = `Phân tích ảnh chụp khám phá thực tế tại Việt Nam và trả về DUY NHẤT 1 JSON hợp lệ (không markdown):
-{"title":"tên ngắn gọn tiếng Việt","category":"Sinh học|Ẩm thực|Hiện tượng|Đời sống","rarity":"Common|Uncommon|Rare|Epic|Legendary","short_note":"1-2 câu ngắn gọn mô tả thú vị tiếng Việt"}`;
+  const prompt = `Bạn là hệ thống nhận diện ảnh FieldQuest, có kiến thức về sinh học, sinh thái và đời sống tại Việt Nam.
+Hãy quan sát kỹ TOÀN BỘ ảnh, xác định chủ thể chính và chỉ kết luận những gì thực sự nhìn thấy.
+QUY TẮC ĐỘ CHÍNH XÁC:
+- Với sinh vật: mô tả đặc điểm quan sát được; chỉ gọi đến cấp loài khi hình ảnh đủ rõ. Nếu chưa chắc, dùng tên nhóm/cấp họ/chi hoặc tên mô tả, không đoán tên loài.
+- Nếu ảnh mờ, quá xa, bị che khuất hoặc không có chủ thể rõ: ghi tên trung tính như "Chưa xác định - cần ảnh rõ hơn", confidence thấp và nêu phần cần chụp lại.
+- Không bịa địa điểm, hành vi, độc tính, độ quý hiếm hay thông tin không thể suy ra từ ảnh.
+- Chọn category phù hợp nhất. Rarity là độ hiếm trong trò chơi, KHÔNG phải tuyên bố khoa học về tình trạng bảo tồn; mặc định Common nếu không có căn cứ.
+- Ghi chú ngắn, có ích, phân biệt quan sát trực tiếp với suy đoán.
+Trả về DUY NHẤT JSON hợp lệ, không markdown:
+{"title":"tên tiếng Việt phù hợp với mức chắc chắn","category":"Sinh học|Ẩm thực|Hiện tượng|Đời sống","rarity":"Common|Uncommon|Rare|Epic|Legendary","short_note":"mô tả ngắn; nêu điểm chưa chắc nếu có","confidence":0.0,"needs_better_photo":false,"visual_clues":"các đặc điểm nhìn thấy"}`;
   const payload = {
     contents: [{
       parts: [
@@ -2108,6 +2117,9 @@ async function callGeminiVision(dataUrl) {
         category: normalizeWing(parsed.category),
         rarity: RARITY_LIST.includes(parsed.rarity) ? parsed.rarity : 'Common',
         short_note: String(parsed.short_note || '').trim(),
+        confidence: Math.max(0, Math.min(1, Number(parsed.confidence) || 0)),
+        needs_better_photo: !!parsed.needs_better_photo,
+        visual_clues: String(parsed.visual_clues || '').trim(),
       }
     };
   } catch (_) {
@@ -2135,6 +2147,31 @@ async function callGeminiText(prompt) {
     return { ok: true, data: JSON.parse(match[0]) };
   } catch (_) {
     return { ok: false, reason: 'network' };
+  }
+}
+
+async function videoFileToFrame(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    video.src = url;
+    await new Promise((resolve, reject) => {
+      video.onloadeddata = resolve;
+      video.onerror = () => reject(new Error('Video không hợp lệ'));
+    });
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+    if (!blob) throw new Error('Không tạo được ảnh đại diện');
+    return new File([blob], 'video-frame.jpg', { type: 'image/jpeg' });
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }
 
@@ -2202,7 +2239,12 @@ async function runScanAi(seqArg, allowAutoSave = false) {
     document.getElementById('fCategory').value = res.data.category;
     document.getElementById('fRarity').value = res.data.rarity;
     if (res.data.short_note) document.getElementById('fNote').value = res.data.short_note;
-    state.pendingScan.needsAiRetry = false;
+    state.pendingScan.aiConfidence = res.data.confidence;
+    state.pendingScan.needsAiRetry = !!res.data.needs_better_photo || res.data.confidence < 0.62;
+    if (res.data.visual_clues) {
+      const note = res.data.short_note || '';
+      document.getElementById('fNote').value = [note, `Dấu hiệu ảnh: ${res.data.visual_clues}`].filter(Boolean).join(' • ');
+    }
     // Re-check title duplicate
     const dup2 = findDuplicateEntry(state.pendingScan.dHash, res.data.title);
     state.pendingScan.dupMatch = dup2;
@@ -2213,9 +2255,14 @@ async function runScanAi(seqArg, allowAutoSave = false) {
       status.textContent = 'AI xong nhưng phát hiện trùng lặp — tạm dừng tự lưu để bạn quyết định.';
       return;
     }
-    status.textContent = `AI nhận diện: "${res.data.title}" (${res.data.category} • ${res.data.rarity})`;
-    if (allowAutoSave && !state.pendingScan.dupMatch) {
+    status.textContent = state.pendingScan.needsAiRetry
+      ? `AI mới nhận diện sơ bộ (${Math.round((res.data.confidence || 0) * 100)}%). Hãy kiểm tra ảnh/tên trước khi lưu.`
+      : `AI nhận diện: "${res.data.title}" (${res.data.category} • ${res.data.rarity}) — độ tin cậy ${Math.round(res.data.confidence * 100)}%.`;
+    if (allowAutoSave && !state.pendingScan.dupMatch && !state.pendingScan.needsAiRetry) {
       await saveCurrentScan(true);
+    } else if (allowAutoSave && state.pendingScan.needsAiRetry) {
+      document.getElementById('saveEntryBtn').disabled = false;
+      showToast('AI chưa đủ chắc chắn nên giữ ảnh ở bản nháp để An kiểm tra, không tự lưu nhầm.', { icon: 'info' });
     }
   } else {
     state.pendingScan.needsAiRetry = true;
@@ -2275,9 +2322,6 @@ async function saveCurrentScan(isAuto = false) {
     }
     state.entries.unshift(entry);
     await Promise.all([idbPut('entries', entry), saveMeta()]);
-
-    // Feed companion pet automatically (anti-dup by entry.id)
-    await feedPetEntry(entry);
 
     // XP reward
     const xpBase = RARITY_XP[rarity] || 20;
@@ -2426,125 +2470,6 @@ async function retryAiDrafts() {
 function getRecipeKey(items) {
   return items.map(x => normText(x.name)).filter(Boolean).sort().join('+');
 }
-function ensureAlchemyDaily() {
-  const t = todayStr();
-  if (!state.meta.alchemyDaily || state.meta.alchemyDaily.date !== t) state.meta.alchemyDaily = { date: t, count: 0 };
-  if (!state.meta.alchemyDailyXp || state.meta.alchemyDailyXp.date !== t) state.meta.alchemyDailyXp = { date: t, xp: 0 };
-}
-
-function generateOfflineAlchemy(items) {
-  const wings = new Set(items.map(i => normalizeWing(i.wing || 'Đời sống')));
-  const unlockLegend = items.length >= 3 && wings.size >= 2;
-  const maxIdx = unlockLegend ? 4 : 3; // Epic cap unless >=3 items & >=2 wings
-  const hash = items.map(i => i.name).join('').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-  const rarity = RARITY_LIST[Math.min(maxIdx, 1 + (hash % (maxIdx)))];
-  const prefixes = ['Tinh Chất', 'Linh Dược', 'Bùa', 'Thấu Kính', 'Hạt Mầm', 'Tinh Thể'];
-  const sprites = ['potion', 'crystal', 'sunflower', 'slime', 'butterfly', 'lantern', 'badge_star', 'mushroom'];
-  const cleanFirst = items[0].name.split(/\s+/).slice(0, 2).join(' ');
-  const cleanLast = items[items.length - 1].name.split(/\s+/).slice(-1)[0];
-  return {
-    title: `${prefixes[hash % prefixes.length]} ${cleanFirst} × ${cleanLast}`,
-    rarity,
-    sprite: sprites[hash % sprites.length],
-    desc: `Sản phẩm giả lập kết hợp từ ${items.map(i=>i.name).join(' + ')} (luật offline).`,
-  };
-}
-
-async function brewAlchemy() {
-  if (state.alcSelection.length < 2) {
-    showToast('Chọn ít nhất 2 nguyên liệu để luyện Giả Kim!', { icon: 'alchemy' });
-    return;
-  }
-  ensureAlchemyDaily();
-  const key = getRecipeKey(state.alcSelection);
-  const remembered = (state.meta.alchemyRecipes || []).find(r => r.recipeKey === key);
-  const out = document.getElementById('alcResultBox');
-
-  if (remembered) {
-    playSfx('tap');
-    out.innerHTML = renderAlchemyResultHtml(remembered, true);
-    showToast('Công thức đã biết — hiện lại miễn phí (0 lượt)!', { icon: 'check' });
-    return;
-  }
-
-  if (state.meta.alchemyDaily.count >= 5) {
-    playSfx('warn');
-    showToast('Hôm nay bạn đã luyện đủ 5 công thức mới. Xem lại công thức cũ miễn phí!', { icon: 'alchemy' });
-    return;
-  }
-
-  const wings = new Set(state.alcSelection.map(i => normalizeWing(i.wing || 'Đời sống')));
-  const allowLegend = state.alcSelection.length >= 3 && wings.size >= 2;
-  out.innerHTML = `<div class="empty-box">${pxSvg('alchemy', 36, 'px-bob')}<br>Đang pha chế...</div>`;
-
-  let recipe;
-  const prompt = `Kết hợp giả kim giả tưởng (nhẹ nhàng, thiên nhiên, game RPG) từ các nguyên liệu: ${state.alcSelection.map(i=>i.name).join(', ')}.
-Độ hiếm tối đa: ${allowLegend ? 'Legendary' : 'Epic'}.
-Trả về DUY NHẤT 1 JSON: {"title":"tên vật phẩm tiếng Việt","rarity":"Uncommon|Rare|Epic${allowLegend?'|Legendary':''}","desc":"1 câu mô tả thú vị tiếng Việt"}`;
-  const aiRes = await callGeminiText(prompt);
-  if (aiRes.ok && aiRes.data?.title) {
-    let r = RARITY_LIST.includes(aiRes.data.rarity) ? aiRes.data.rarity : 'Rare';
-    if (!allowLegend && r === 'Legendary') r = 'Epic';
-    const offlineMeta = generateOfflineAlchemy(state.alcSelection);
-    recipe = {
-      id: 'sim_' + Date.now(),
-      recipeKey: key,
-      ingredients: state.alcSelection.map(i => i.name),
-      title: String(aiRes.data.title).trim(),
-      rarity: r,
-      sprite: offlineMeta.sprite,
-      desc: String(aiRes.data.desc || offlineMeta.desc).trim(),
-      isSimulated: true,
-      createdAt: Date.now(),
-      source: 'AI',
-    };
-  } else {
-    const off = generateOfflineAlchemy(state.alcSelection);
-    recipe = {
-      id: 'sim_' + Date.now(),
-      recipeKey: key,
-      ingredients: state.alcSelection.map(i => i.name),
-      title: off.title,
-      rarity: off.rarity,
-      sprite: off.sprite,
-      desc: off.desc,
-      isSimulated: true,
-      createdAt: Date.now(),
-      source: 'Offline',
-    };
-  }
-
-  state.meta.alchemyRecipes.unshift(recipe);
-  state.meta.alchemyDaily.count += 1;
-  const xpGain = allowLegend && recipe.rarity === 'Legendary' ? 25 : 12;
-  state.meta.alchemyDailyXp.xp += xpGain;
-  await saveMeta();
-  await awardXp(xpGain, `Giả Kim: ${recipe.title}`, { skipBuff: true, skipNight: true });
-  out.innerHTML = renderAlchemyResultHtml(recipe, false);
-  playSfx('loot');
-  burstConfetti(28);
-  renderAlchemyTab();
-}
-
-function renderAlchemyResultHtml(r, cached) {
-  return `<div class="tcg" data-rarity="${escapeHtml(r.rarity)}" style="max-width:340px;margin:0 auto">
-    <div class="tcg-inner">
-      <div class="tcg-top"><span class="tcg-dex px-font">${cached?'CACHED':'NEW BREW'} • ${escapeHtml(r.source||'Offline')}</span><span class="tcg-rarity px-font">${escapeHtml(r.rarity)}</span></div>
-      <div class="tcg-art sprite-well" style="aspect-ratio:2/1">${pxSvg(r.sprite || 'potion', 64, 'px-float')}</div>
-      <div class="tcg-body">
-        <div class="tcg-name">${escapeHtml(r.title)}</div>
-        <div class="tcg-sub">${escapeHtml(r.desc)}</div>
-        <div class="tcg-foot"><span>${escapeHtml((r.ingredients||[]).join(' + '))}</span><span class="chip chip-pink">Giả lập</span></div>
-      </div>
-    </div>
-  </div>`;
-}
-
-// =========================================================================
-// 15. INTERACTIVE CELL MAP (WING CLUSTERS + GHOST CELLS + PAN/ZOOM)
-// =========================================================================
-const mapView = { ox: 0, oy: 0, zoom: 1, dragging: false, lastX: 0, lastY: 0, moved: false, nodes: [], imgCache: new Map() };
-
 function buildCellMapNodes(W, H) {
   const cx = W / 2, cy = H / 2;
   const anchors = {
@@ -2591,13 +2516,18 @@ function renderCellMap() {
   const cv = document.getElementById('cellMapCanvas');
   if (!cv) return;
   const rect = cv.parentElement.getBoundingClientRect();
-  if (rect.width < 10 || rect.height < 10) return;
+  const Wcss = cv.clientWidth || rect.width;
+  const Hcss = cv.clientHeight || rect.height;
+  if (Wcss < 10 || Hcss < 10) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = Math.round(rect.width * dpr);
-  cv.height = Math.round(rect.height * dpr);
+  const targetW = Math.round(Wcss * dpr), targetH = Math.round(Hcss * dpr);
+  if (cv.width !== targetW || cv.height !== targetH) {
+    cv.width = targetW;
+    cv.height = targetH;
+  }
   const ctx = cv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const W = rect.width, H = rect.height;
+  const W = Wcss, H = Hcss;
 
   buildCellMapNodes(W, H);
   ctx.clearRect(0, 0, W, H);
@@ -2700,6 +2630,8 @@ function bindCellMapEvents() {
     mapView.lastX = ev.clientX; mapView.lastY = ev.clientY;
     renderCellMap();
   });
+  cv.addEventListener('pointercancel', () => { mapView.dragging = false; });
+  cv.addEventListener('lostpointercapture', () => { mapView.dragging = false; });
   cv.addEventListener('pointerup', (ev) => {
     mapView.dragging = false;
     if (!mapView.moved) {
@@ -2750,7 +2682,7 @@ function openRecapModal() {
 
   // Title & sprite
   drawPxOnCanvas(ctx, 'quest', 96, 98, 96);
-  drawPxOnCanvas(ctx, getPetState().sprite, W - 208, 94, 112);
+  drawPxOnCanvas(ctx, 'museum', W - 208, 94, 112);
   ctx.fillStyle = '#ffe891'; ctx.font = '800 54px "Be Vietnam Pro",sans-serif';
   ctx.fillText('FIELDQUEST RPG', 218, 148);
   ctx.fillStyle = '#cce6ff'; ctx.font = '600 28px "Be Vietnam Pro",sans-serif';
@@ -3059,15 +2991,14 @@ function renderStaticIcons() {
   document.getElementById('spinWheelBtn').innerHTML = `${pxSvg('spark', 18)} Quay Vòng Quay`;
   document.getElementById('zonesTitle').innerHTML = `${pxSvg('compass', 26)} Vùng Đất & Tem Dấu`;
   document.getElementById('quickGoScanBtn').innerHTML = `${pxSvg('camera', 17)} Quét ảnh mới`;
-  document.getElementById('quickGoLootBtn').innerHTML = `${pxSvg('loot', 17)} Túi Loot & Linh thú`;
+  document.getElementById('quickGoLootBtn').innerHTML = `${pxSvg('loot', 17)} Phần thưởng`;
 
   document.getElementById('scanTitle').innerHTML = `${pxSvg('camera', 26)} Quét AI & Tự Lưu`;
   document.getElementById('scanExportBtn').innerHTML = `${pxSvg('save', 15)} Xuất JSON`;
   document.getElementById('scanMergeBtn').innerHTML = `${pxSvg('merge', 15)} Gộp JSON`;
-  document.getElementById('pickPhotoBtn').innerHTML = `${pxSvg('camera', 18)} Chọn / Chụp Ảnh`;
   document.getElementById('runAiBtn').innerHTML = `${pxSvg('spark', 18)} Quét AI`;
   document.getElementById('captureGpsBtn').innerHTML = `${pxSvg('gps', 15)} Lấy GPS`;
-  document.getElementById('saveEntryBtn').innerHTML = `${pxSvg('save', 18)} Lưu Thẻ & Cho Linh Thú Ăn`;
+  document.getElementById('saveEntryBtn').innerHTML = `${pxSvg('save', 18)} Lưu vào Bảo tàng`;
   if (!state.pendingScan) {
     document.getElementById('scanPreviewArea').innerHTML = `${pxSvg('camera', 56, 'px-float')}<div><b>Chạm để chọn hoặc chụp ảnh khám phá</b></div><div class="muted">Tự nén • Khiên dHash chống trùng • Gắn trực tiếp vào Quest</div>`;
   }
@@ -3078,13 +3009,9 @@ function renderStaticIcons() {
   document.getElementById('restoreSnapBtn').innerHTML = `${pxSvg('undo', 15)} Hoàn tác Snapshot`;
   document.getElementById('retryDraftBtn').innerHTML = `${pxSvg('refresh', 15)} Thử lại AI nháp`;
 
-  document.getElementById('alcTitle').innerHTML = `${pxSvg('alchemy', 26)} Phòng Giả Kim (Giả lập)`;
-  document.getElementById('alcBrewBtn').innerHTML = `${pxSvg('alchemy', 18)} Pha Chế Giả Kim`;
-  document.getElementById('alcCodexTitle').innerHTML = `${pxSvg('potion', 22)} Sổ Công Thức Đã Mở`;
   document.getElementById('cellmapTitle').innerHTML = `${pxSvg('cellmap', 26)} Map Tế Bào & Ghost Cell`;
-  document.getElementById('lootTitle').innerHTML = `${pxSvg('loot', 26)} Túi Loot & Trang Bị`;
+  document.getElementById('lootTitle').innerHTML = `${pxSvg('loot', 26)} Kho Phần Thưởng`;
   document.getElementById('unequipBtn').innerHTML = `${pxSvg('undo', 14)} Tháo về mặc định`;
-  document.getElementById('feedAllPetBtn').innerHTML = `${pxSvg('bio', 16)} Cho ăn ảnh chưa dùng`;
 
   document.getElementById('settingsAiTitle').innerHTML = `${pxSvg('key', 24)} Gemini AI & Proxy`;
   document.getElementById('saveAiBtn').innerHTML = `${pxSvg('save', 16)} Lưu cấu hình AI`;
@@ -3102,9 +3029,8 @@ function renderDock() {
     { id: 'quests',   label: 'Nhiệm vụ', icon: 'quest' },
     { id: 'scan',     label: 'Quét AI',  icon: 'camera' },
     { id: 'museum',   label: 'Bảo tàng', icon: 'museum' },
-    { id: 'alchemy',  label: 'Giả Kim',  icon: 'alchemy' },
     { id: 'cellmap',  label: 'Map',      icon: 'cellmap' },
-    { id: 'loot',     label: 'Túi Loot', icon: 'loot', dot: newLoot },
+    { id: 'loot',     label: 'Phần thưởng', icon: 'loot', dot: newLoot },
     { id: 'settings', label: 'Cài đặt',  icon: 'gear' },
   ];
   document.getElementById('bottomDock').innerHTML = items.map(it => `
@@ -3278,12 +3204,8 @@ async function togglePinEntry(id) {
 }
 
 function renderMuseumTab() {
-  const includeSim = document.getElementById('mIncludeSim').checked;
   const realEntries = state.entries.filter(e => !e.isSimulated);
-  const simEntries = includeSim ? (state.meta.alchemyRecipes || []).map(r => ({
-    id: r.id, title: r.title, category: 'Đời sống', rarity: r.rarity, short_note: r.desc, sprite: r.sprite, isSimulated: true, createdAt: r.createdAt
-  })) : [];
-  const pool = [...realEntries, ...simEntries];
+  const pool = realEntries;
 
   // Wing tabs with REAL matching badge counts
   const wingTabs = ['Tất cả', ...WINGS];
@@ -3294,7 +3216,7 @@ function renderMuseumTab() {
       ${pxSvg(icon, 18)} <span>${w}</span> <span class="wing-cnt">${cnt}</span>
     </button>`;
   }).join('');
-  document.getElementById('museumTotalChip').textContent = `${realEntries.length} thẻ thật${includeSim ? ` (+${simEntries.length} giả lập)` : ''}`;
+  document.getElementById('museumTotalChip').textContent = `${realEntries.length} thẻ thật`;
   document.getElementById('restoreSnapBtn').disabled = !state.meta.snapshot;
 
   const q = normText(document.getElementById('mSearch').value);
@@ -3352,74 +3274,7 @@ function renderMuseumTab() {
   bindFoilTilt();
 }
 
-function renderAlchemyTab() {
-  ensureAlchemyDaily();
-  document.getElementById('alcQuotaChip').textContent = `${state.meta.alchemyDaily.count}/5 lượt mới`;
-  document.getElementById('alcXpChip').textContent = `${state.meta.alchemyDailyXp.xp} XP hôm nay`;
-
-  const slotsHtml = [0,1,2].map(i => {
-    const item = state.alcSelection[i];
-    if (!item) return `<div class="alc-slot">${pxSvg('alchemy', 22)}<span>Ô ${i+1}</span></div>`;
-    return `<div class="alc-slot filled" onclick="state.alcSelection.splice(${i},1);renderAlchemyTab()">
-      ${item.thumb ? `<img src="${item.thumb}" alt="">` : pxSvg(WING_META[normalizeWing(item.wing)].icon, 24)}
-      <span style="line-height:1.15">${escapeHtml(item.name)}</span>
-      <span class="muted" style="font-size:9px">Chạm để bỏ</span>
-    </div>`;
-  }).join('');
-  document.getElementById('alcSlots').innerHTML = slotsHtml;
-
-  const picker = document.getElementById('alcQuickPicker');
-  const real = state.entries.filter(e => !e.isSimulated).slice(0, 24);
-  picker.innerHTML = real.length ? real.map(e => {
-    const sel = state.alcSelection.some(x => normText(x.name) === normText(e.title));
-    const th = getEntryThumb(e);
-    return `<button class="pick-chip ${sel?'sel':''}" onclick="toggleAlcReal('${e.id}')">
-      ${th ? `<img src="${th}" alt="">` : pxSvg(WING_META[normalizeWing(e.category)].icon, 18)}
-      ${escapeHtml(e.title)}
-    </button>`;
-  }).join('') : `<span class="muted">Chụp thêm ảnh thật để chọn nhanh, hoặc gõ nguyên liệu ở ô trên!</span>`;
-
-  const codex = state.meta.alchemyRecipes || [];
-  document.getElementById('alcCodexGrid').innerHTML = codex.length ? codex.map(r => `
-    <div class="tcg" data-rarity="${escapeHtml(r.rarity)}">
-      <div class="tcg-inner">
-        <div class="tcg-top"><span class="tcg-dex px-font">SIM</span><span class="tcg-rarity px-font">${escapeHtml(r.rarity)}</span></div>
-        <div class="tcg-art sprite-well">${pxSvg(r.sprite || 'potion', 52)}</div>
-        <div class="tcg-body">
-          <div class="tcg-name">${escapeHtml(r.title)}</div>
-          <div class="tcg-sub">${escapeHtml(r.desc)}</div>
-          <div class="tcg-foot"><span>${escapeHtml(r.source||'Offline')}</span><span class="chip chip-pink">Giả lập</span></div>
-        </div>
-      </div>
-    </div>`).join('') : `<div class="empty-box" style="grid-column:1/-1">Chưa có công thức nào. Ghép 2–3 món để mở Sổ Giả Kim!</div>`;
-}
-
-function toggleAlcReal(id) {
-  const e = state.entries.find(x => x.id === id);
-  if (!e) return;
-  const idx = state.alcSelection.findIndex(x => normText(x.name) === normText(e.title));
-  if (idx >= 0) state.alcSelection.splice(idx, 1);
-  else if (state.alcSelection.length < 3) {
-    state.alcSelection.push({ name: e.title, wing: e.category, thumb: getEntryThumb(e), isReal: true });
-  } else {
-    showToast('Tối đa 3 nguyên liệu mỗi lần pha chế!', { icon: 'alchemy' });
-  }
-  renderAlchemyTab();
-}
-
 function renderLootTab() {
-  const pet = getPetState();
-  const f = state.meta.companionFeed || { bio: 0, hunt: 0, life: 0, fedIds: [] };
-  document.getElementById('petStageSprite').innerHTML = pxSvg(pet.sprite, 78, 'px-float');
-  document.getElementById('petStageChip').textContent = pet.label;
-  document.getElementById('petDesc').textContent = pet.desc;
-  document.getElementById('petXpFill').style.width = `${pet.pct}%`;
-  document.getElementById('petFeedCount').textContent = `${pet.total}/${pet.next}`;
-  document.getElementById('petStats').innerHTML = `
-    <span class="chip chip-em">${pxSvg('bio',14)} Bio: ${f.bio||0}</span>
-    <span class="chip chip-pink">${pxSvg('phenom',14)} Hunt: ${f.hunt||0}</span>
-    <span class="chip chip-blue">${pxSvg('life',14)} Life: ${f.life||0}</span>`;
-
   document.getElementById('unequipBtn').disabled = !state.meta.avatarName;
 
   // 3 Anchor Perks card readout
@@ -3521,7 +3376,6 @@ function renderAll() {
   renderDock();
   renderQuestsTab();
   renderMuseumTab();
-  renderAlchemyTab();
   renderLootTab();
   renderSettingsTab();
   renderScanQuestBanner();
@@ -3536,7 +3390,6 @@ function switchTab(id) {
   if (id === 'quests') setTimeout(drawWheel, 30);
   if (id === 'museum') renderMuseumTab();
   if (id === 'loot') renderLootTab();
-  if (id === 'alchemy') renderAlchemyTab();
   if (id === 'settings') renderSettingsTab();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -3597,8 +3450,32 @@ function bindUiEvents() {
 
   // Scan
   document.getElementById('scanViewfinder').onclick = () => document.getElementById('scanFileInput').click();
-  document.getElementById('pickPhotoBtn').onclick = () => document.getElementById('scanFileInput').click();
-  document.getElementById('scanFileInput').onchange = (e) => handleScanFile(e.target.files?.[0]);
+  document.getElementById('capturePhotoBtn').onclick = () => document.getElementById('scanFileInput').click();
+  document.getElementById('pickPhotoBtn').onclick = () => {
+    const inp = document.getElementById('scanFileInput');
+    inp.removeAttribute('capture');
+    inp.click();
+    setTimeout(() => inp.setAttribute('capture', 'environment'), 800);
+  };
+  document.getElementById('recordVideoBtn').onclick = () => document.getElementById('scanVideoInput').click();
+  document.getElementById('scanFileInput').onchange = (e) => {
+    handleScanFile(e.target.files?.[0]);
+    e.target.value = '';
+  };
+  document.getElementById('scanVideoInput').onchange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      showToast('Đang lấy khung hình đại diện từ video…', { icon: 'camera' });
+      const frame = await videoFileToFrame(file);
+      await handleScanFile(frame);
+      document.getElementById('scanStatusLine').textContent =
+        'Đã lấy khung hình từ video để AI nhận diện. Video gốc chưa được lưu trong Bảo tàng; hãy thêm link video nếu muốn lưu đường dẫn.';
+    } catch (err) {
+      showToast('Không đọc được video trên thiết bị này.', { icon: 'warn' });
+    }
+  };
   document.getElementById('runAiBtn').onclick = () => runScanAi(null, false);
   document.getElementById('saveEntryBtn').onclick = () => saveCurrentScan(false);
   document.getElementById('clearQuestLinkBtn').onclick = () => { state.linkedQuestId = null; renderScanQuestBanner(); };
@@ -3638,7 +3515,7 @@ function bindUiEvents() {
   document.getElementById('mergeFileInput').onchange = (e) => { mergeJsonFile(e.target.files?.[0]); e.target.value = ''; };
 
   // Museum filters
-  ['mSearch', 'mRarity', 'mFilter', 'mGroup', 'mIncludeSim'].forEach(id => {
+  ['mSearch', 'mRarity', 'mFilter', 'mGroup'].forEach(id => {
     document.getElementById(id).addEventListener(id==='mSearch'?'input':'change', renderMuseumTab);
   });
   document.getElementById('cleanDupBtn').onclick = cleanDuplicates;
@@ -3646,30 +3523,22 @@ function bindUiEvents() {
   document.getElementById('restoreSnapBtn').onclick = restoreSnapshot;
   document.getElementById('retryDraftBtn').onclick = retryAiDrafts;
 
-  // Alchemy
-  document.getElementById('alcManualInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('alcAddManualBtn').click(); } });
-  document.getElementById('alcAddManualBtn').onclick = () => {
-    const inp = document.getElementById('alcManualInput');
-    const v = inp.value.trim();
-    if (!v) return;
-    if (state.alcSelection.some(x => normText(x.name) === normText(v))) { showToast('Nguyên liệu này đã nằm trong ô rồi!', { icon: 'alchemy' }); return; }
-    if (state.alcSelection.length >= 3) { showToast('Tối đa 3 nguyên liệu!', { icon: 'alchemy' }); return; }
-    state.alcSelection.push({ name: v, wing: 'Đời sống', thumb: '', isReal: false });
-    inp.value = '';
-    renderAlchemyTab();
-  };
-  document.getElementById('alcClearBtn').onclick = () => { state.alcSelection = []; renderAlchemyTab(); };
-  document.getElementById('alcBrewBtn').onclick = brewAlchemy;
-
   // Cell Map controls
   bindCellMapEvents();
   document.getElementById('mapZoomInBtn').onclick = () => { mapView.zoom = Math.min(2.4, mapView.zoom * 1.2); renderCellMap(); };
   document.getElementById('mapZoomOutBtn').onclick = () => { mapView.zoom = Math.max(0.55, mapView.zoom * 0.84); renderCellMap(); };
   document.getElementById('mapResetBtn').onclick = () => { mapView.ox = 0; mapView.oy = 0; mapView.zoom = 1; renderCellMap(); };
   window.addEventListener('resize', () => { if (state.activeTab === 'cellmap') renderCellMap(); });
+  if ('ResizeObserver' in window) {
+    const mapBox = document.querySelector('.cellmap-box');
+    if (mapBox && !mapBox.dataset.resizeObserved) {
+      const observer = new ResizeObserver(() => { if (state.activeTab === 'cellmap') renderCellMap(); });
+      observer.observe(mapBox);
+      mapBox.dataset.resizeObserved = '1';
+    }
+  }
 
   // Loot & Pet
-  document.getElementById('feedAllPetBtn').onclick = feedAllUnfedToPet;
   document.getElementById('unequipBtn').onclick = unequipAvatar;
 
   // Modals
