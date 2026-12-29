@@ -2566,7 +2566,7 @@ async function runScanAi(seqArg, allowAutoSave = false) {
       status.textContent = state.pendingScan.needsAiRetry
         ? `AI mới nhận diện sơ bộ (${Math.round((res.data.confidence || 0) * 100)}%). Hãy kiểm tra ảnh/tên trước khi lưu.`
         : `AI nhận diện: "${res.data.title}" (${res.data.category} • ${res.data.rarity}) — tin cậy ${Math.round(res.data.confidence * 100)}% (${res.modelUsed || ''}).`;
-      if (allowAutoSave && !state.pendingScan.dupMatch && !state.pendingScan.needsAiRetry) {
+      if (allowAutoSave && !state.pendingScan.dupMatch) {
         await saveCurrentScan(true);
       } else if (allowAutoSave && state.pendingScan.needsAiRetry) {
         document.getElementById('saveEntryBtn').disabled = false;
@@ -4123,6 +4123,546 @@ function bindUiEvents() {
   document.getElementById('autoPipelineToggle').checked = state.meta.autoPipeline !== false;
   bindUiEvents();
   renderAll();
+})();
+</script>
+
+<style>
+:root,:root[data-theme]{--surface:#fffafdf2;--surface-solid:#fffafd;--surface-soft:#eaf6ff;--surface-parch:#fff0f7;
+--ink:#3b3566;--ink-2:#5a5488;--ink-3:#7d78a6;--blue:#4b8fd6;--blue-2:#8cc6f7;--sky:#bfe3ff;--blue-deep:#5661a8;
+--em:#3fae7c;--em-hi:#a8ecc9;--pink:#e56fa6;--pink-soft:#ffdcec;--gold:#c98a2b;--gold-hi:#ffe59a;--border:#c9b8ee;--dock-bg:#fff4faf5;
+--board-bg:linear-gradient(#ffc4df,#bfe3ff);--board-inner:linear-gradient(160deg,#fffafd,#effaf4);--radius:4px}
+body{background:#cfeaff linear-gradient(#ffd9ea,#cfeaff 45%,#d4f4df) fixed!important}
+button{border-radius:4px!important}
+#fqRecapBtn{position:fixed;right:10px;bottom:96px;z-index:60;padding:10px 12px;background:#ffc4df;color:#3b3566;border:3px solid #3b3566;box-shadow:3px 3px 0 #3b3566;font-weight:800}
+#fqRecap{margin:auto;width:min(92vw,420px);max-height:85vh;border:4px solid #3b3566;background:#fffafd;color:#3b3566;padding:14px}
+#fqRecap button,#fqRecap select{margin:4px 2px;padding:9px;border:3px solid #3b3566;background:#d4f4df;color:#3b3566;font-weight:700}
+#fqRecap canvas{width:100%;image-rendering:pixelated}
+</style>
+<button id="fqRecapBtn">🎀 Recap</button>
+<dialog id="fqRecap"><b>Nhìn lại hành trình</b><br>
+<select id="fqP"><option value="1">Hôm nay</option><option value="7">7 ngày</option><option value="30">30 ngày</option><option value="365">1 năm</option></select>
+<button data-a="frame">🖼️ Ghép khung</button><button data-a="pixel">🧱 Pixel hóa</button><button data-a="orig">💾 Lưu ảnh gốc</button><button data-a="close">Đóng</button>
+<p id="fqMsg"></p><canvas id="fqCv" width="0" height="0"></canvas><button data-a="png" hidden>Tải ảnh này</button></dialog>
+<script>
+(()=>{
+// AI: dùng Claude khi chạy dưới dạng artifact, còn lại dùng Gemini như cũ
+const claudeAi = window.claude?.use ? window.claude.use('sample') : Promise.resolve(null);
+const gemV = callGeminiVision, gemT = callGeminiText;
+const ask = async (prompt, opts, fallback) => {
+  const s = await claudeAi; if (!s) return fallback();
+  try { return { ok:true, data: await s.json(prompt, opts), modelUsed:'Claude' }; }
+  catch(e){ return { ok:false, reason:e.code||'ai_error', detail: e.code==='rate_limited' ? 'Tài khoản Claude đã hết lượt tạm thời, hãy đợi rồi quét lại.' : e.message }; }
+};
+callGeminiText = p => ask(p, {}, () => gemT(p));
+callGeminiVision = async url => {
+  const blob = await (await fetch(url)).blob().catch(()=>null);
+  const todo = [...state.quests.filter(x=>!x.done).map(x=>({id:x.id,title:x.title,desc:x.desc})), window.fqChain?.()].filter(Boolean);
+  const r = await ask('Nhận diện vật thể chính trong ảnh. Phân loại chi tiết, đúng chuyên môn; lời lẽ dễ hiểu; không chắc thì nói rõ. Chỉ trả JSON: {"title":"","category":"Sinh học|Ẩm thực|Hiện tượng|Đời sống","rarity":"Common|Uncommon|Rare|Epic|Legendary","short_note":"","confidence":0.0,"tell":"dấu hiệu nhận biết thấy trong ảnh","fact":"một điều thú vị, chắc chắn đúng","path":["nhóm lớn","nhóm nhỏ","họ hoặc loại"]}. path đi từ rộng đến hẹp. Hai cấp đầu chọn đúng tên trong cây này nếu khớp, cấp sau tự đặt chi tiết: '+JSON.stringify(window.fqSkel)+'. Đồ vật thường ngày là Common; Legendary cực hiếm.'+' Danh sách nhiệm vụ đang mở: '+JSON.stringify(todo)+'. Thêm vào JSON "quest_done":[id những nhiệm vụ mà ảnh này đạt rõ ràng] và "quest_why":"lý do ngắn". Không chắc thì không tính.', {images:[blob]}, () => gemV(url));
+  if (r.ok && r.modelUsed==='Claude') r.data = {...r.data, title:String(r.data.title||''), category:normalizeWing(r.data.category), rarity:RARITY_LIST.includes(r.data.rarity)?r.data.rarity:'Common', short_note:String(r.data.short_note||''), confidence:Number(r.data.confidence)||0.5, visual_clues:''};
+  return r;
+};
+
+// Kho ảnh gốc (riêng, không đẩy lên cloud)
+const odb = new Promise(res=>{const q=indexedDB.open('fq_originals',1);q.onupgradeneeded=()=>q.result.createObjectStore('o');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)});
+const orig = async (mode,fn) => { const d=await odb; if(!d) return null; return new Promise(res=>{const q=fn(d.transaction('o',mode).objectStore('o'));q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}); };
+navigator.storage?.persist?.();
+let lastFile=null; const scan0=handleScanFile;
+handleScanFile = f => { lastFile = f?.type?.startsWith('image') ? f : null; return scan0(f); };
+
+// Lưu ảnh + quà bí mật bất ngờ (25%, chắc chắn có sau 5 ảnh trượt)
+const save0 = saveCurrentScan;
+saveCurrentScan = async auto => {
+  const n=state.entries.length, file=lastFile; await save0(auto);
+  if (state.entries.length<=n) return;
+  if (file) await orig('readwrite',s=>s.put(file,state.entries[0].id));
+  let miss=+localStorage.getItem('fq_pity')||0;
+  if (Math.random()<0.25 || miss>=5) { miss=0; await grantLootAndCelebrate(pickLootDrop(Math.random()<0.15), 'Bức ảnh này giấu một vật phẩm bí mật!'); } else miss++;
+  localStorage.setItem('fq_pity',miss);
+};
+
+// Nhiệm vụ vô tận: xong cả bảng là mở bảng mới
+const done0 = completeQuest;
+completeQuest = async id => { await done0(id); if (state.quests.length && state.quests.every(q=>q.done)) await rollQuests(false,true); };
+
+// Recap
+const dlg=document.getElementById('fqRecap'), cv=document.getElementById('fqCv'), msg=document.getElementById('fqMsg'), png=dlg.querySelector('[data-a=png]');
+const load = src => new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
+const save = async (blob,name) => { const d=window.claude?.use && await window.claude.use('downloads'); if(d) return d.saveAs?d.saveAs(name,blob):d.save({filename:name,data:blob});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000); };
+const list = () => { const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-(document.getElementById('fqP').value-1)); return state.entries.filter(e=>!e.isSimulated && e.photo_thumb && e.createdAt>=d.getTime()); };
+document.getElementById('fqRecapBtn').onclick=()=>dlg.showModal();
+dlg.onclick=async ev=>{
+  const a=ev.target.dataset.a; if(!a) return;
+  if(a==='close') return dlg.close();
+  if(a==='png') return cv.toBlob(b=>save(b,'recap.png'));
+  const items=list(); if(!items.length){msg.textContent='Chưa có ảnh trong khoảng này. Chụp một tấm nhé!';return;}
+  if(a==='orig'){ for(const e of items){ const f=await orig('readonly',s=>s.get(e.id)); const b=f||await (await fetch(e.photo_thumb)).blob(); await save(b,`${e.dexNum}_${todayStr()}.${b.type.includes('png')?'png':'jpg'}`);} msg.textContent=`Đã gửi lệnh lưu ${items.length} ảnh.`; return; }
+  const cols=Math.ceil(Math.sqrt(items.length)), T=Math.min(360,Math.floor(2160/cols)), c=cv.getContext('2d');
+  cv.width=cols*T+24; cv.height=Math.ceil(items.length/cols)*T+24; c.fillStyle='#ffc4df'; c.fillRect(0,0,cv.width,cv.height);
+  const tiny=document.createElement('canvas'); tiny.width=tiny.height=64; const t=tiny.getContext('2d');
+  for(let k=0;k<items.length;k++){
+    const im=await load(items[k].photo_thumb); if(!im) continue;
+    const m=Math.min(im.width,im.height), sx=(im.width-m)/2, sy=(im.height-m)/2, x=12+(k%cols)*T, y=12+Math.floor(k/cols)*T;
+    if(a==='pixel'){ t.drawImage(im,sx,sy,m,m,0,0,64,64); const d=t.getImageData(0,0,64,64); for(let i=0;i<d.data.length;i++) if(i%4<3) d.data[i]=Math.round(d.data[i]/51)*51; t.putImageData(d,0,0); c.imageSmoothingEnabled=false; c.drawImage(tiny,x+4,y+4,T-8,T-8); }
+    else { c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,m,m,x+4,y+4,T-8,T-8); }
+  }
+  msg.textContent=`${items.length} ảnh`; png.hidden=false;
+};
+})();
+</script>
+
+<style>
+.hud{position:relative!important;top:0!important}
+#fqTree{overflow:auto;max-height:65vh;border:3px solid #3b3566;background:#fffafd;touch-action:pan-x pan-y}
+#fqTree text{font:700 12px sans-serif;fill:#3b3566}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#fqDex{margin:auto;width:min(94vw,440px);max-height:85vh;padding:12px;border:4px solid #3b3566;background:#fff0f7;color:#3b3566}#fqDex img{width:100%;aspect-ratio:1;image-rendering:pixelated}#fqDex button{border:3px solid #3b3566;background:#fffafd;color:#3b3566;padding:4px;font-size:11px}#fqTreeBar button{margin:6px 4px 0 0;padding:8px 10px;border:3px solid #3b3566;background:#d4f4df;color:#3b3566;font-weight:700}
+</style>
+<script>
+(()=>{
+const real=()=>state.entries.filter(e=>!e.isSimulated);
+const pathOf=e=>[normalizeWing(e.category),...(Array.isArray(e.path)&&e.path.length?e.path.slice(0,4).map(String):['Chưa phân nhánh'])];
+
+// Sơ đồ nhiều cấp, tự mọc thêm theo dữ liệu
+let zoom=1; const open=new Set();
+const ART={cell:['..####..','.#oooo#.','#oo##oo#','#o####o#','#o####o#','#oo##oo#','.#oooo#.','..####..'],
+sprout:['........','.##..##.','#oo##oo#','.###o##.','...##...','...##...','..####..','........'],
+leaf:['.....###','...##oo#','..#ooo##','.#oo#o#.','.#o#oo#.','.##oo#..','##.##...','#.......'],
+tree:['...##...','..#oo#..','.#oooo#.','..#oo#..','.#oooo#.','########','...##...','...##...'],
+oak:['..####..','.#oooo#.','#oooooo#','#oooooo#','.#oooo#.','..####..','...##...','.######.'],
+q:['..####..','.##..##.','.....##.','....##..','...##...','........','...##...','........']};
+const sprite=(k,x,y,px)=>ART[k].map((r,j)=>[...r].map((c,i)=>c==='.'?'':`<rect x="${x+(i-4)*px}" y="${y+(j-4)*px}" width="${px}" height="${px}" fill="${c==='#'?'#3b3566':'#6fd6a6'}"/>`).join('')).join('');
+const pix=new Map();
+const pixel=e=>{ if(pix.has(e.id)) return pix.get(e.id); pix.set(e.id,''); const im=new Image();
+  im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=24;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,24,24);pix.set(e.id,c.toDataURL());draw();if(dex.open)showDex();};
+  im.src=e.photo_thumb||''; return ''; };
+const SKEL={'Sinh học':{'Thực vật':['Cây có hoa','Cây thân gỗ','Cỏ','Dương xỉ','Rêu'],'Động vật':['Côn trùng','Nhện','Chim','Bò sát','Lưỡng cư','Cá','Thú','Thân mềm'],'Nấm':['Nấm mũ','Địa y','Nấm mốc']},
+'Ẩm thực':{'Món ăn':['Món nước','Món cơm','Bánh','Món cuốn'],'Nguyên liệu':['Trái cây','Rau củ','Gia vị'],'Đồ uống':['Trà','Cà phê','Nước ép']},
+'Hiện tượng':{'Bầu trời':['Mây','Hoàng hôn','Trăng sao'],'Thời tiết':['Mưa','Sương','Gió'],'Dấu vết':['Bóng đổ','Phản chiếu','Gỉ sét']},
+'Đời sống':{'Công cụ':['Làm vườn','Nhà bếp','Sửa chữa'],'Công trình':['Nhà cửa','Cầu đường','Chợ'],'Phương tiện':['Xe','Thuyền'],'Con người làm ra':['Thủ công','Đồ chơi','Đồ gia dụng']}};
+window.fqSkel=SKEL;
+const dex=document.createElement('dialog'); dex.id='fqDex'; document.body.appendChild(dex);
+function showDex(){
+  const groups=new Map();
+  for(const e of [...real()].sort((a,b)=>a.dexNum-b.dexNum)){const k=pathOf(e).slice(0,2).join(' › ');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e);}
+  dex.innerHTML=`<b>Đồ giám: ${real().length} khám phá</b> <button data-x>Đóng</button>`+([...groups].map(([k,v])=>`<h4>${escapeHtml(k)} (${v.length})</h4><div class="g">${v.map(e=>`<button data-e="${escapeHtml(e.id)}"><img src="${pixel(e)}" alt=""><br>#${e.dexNum} ${escapeHtml(e.title)}<br><small>${escapeHtml(e.rarity)}${e.needsAiRetry?' · cần kiểm tra':''}</small></button>`).join('')}</div>`).join('')||'<p>Chụp tấm đầu tiên để mở trang đầu.</p>');
+}
+dex.onclick=ev=>{if(ev.target.closest('[data-x]'))return dex.close();const b=ev.target.closest('[data-e]');if(b){dex.close();openDetailModal(b.dataset.e);}};
+const build=()=>{const root={name:'Thế giới của tôi',n:0,kids:new Map()};
+  const add=(p,name)=>{if(!p.kids.has(name))p.kids.set(name,{name,n:0,kids:new Map()});return p.kids.get(name);};
+  for(const [w,g] of Object.entries(SKEL)){const a=add(root,w);for(const [k,v] of Object.entries(g)){const b=add(a,k);v.forEach(x=>add(b,x));}}
+  for(const e of real()){let c=root;c.n++;for(const p of pathOf(e)){if(!c.kids.has(p))c.kids.set(p,{name:p,n:0,kids:new Map()});c=c.kids.get(p);c.n++;}
+    c.kids.set(e.id,{name:e.title,id:e.id,n:1,kids:new Map()});}
+  return root;};
+function draw(){
+  const cv=document.getElementById('cellMapCanvas'); if(!cv) return;
+  let box=document.getElementById('fqTree');
+  if(!box){const wrap=cv.parentElement;wrap.style.display='none';
+    wrap.insertAdjacentHTML('afterend','<div><button id="fqDexBtn" class="btn btn-gold">Đồ giám</button></div><div id="fqTree"></div><div id="fqTreeBar"><button data-o="all">Bung tất cả</button><button data-o="none">Thu gọn</button><button data-z="1.25">Phóng to</button><button data-z="0.8">Thu nhỏ</button><button data-z="0">Phân nhánh ảnh cũ</button></div>');
+    box=document.getElementById('fqTree');
+    document.getElementById('fqDexBtn').onclick=()=>{showDex();dex.showModal();};
+    document.getElementById('fqTreeBar').onclick=ev=>{const z=ev.target.dataset.z;if(z==null)return;if(+z){zoom=Math.min(2,Math.max(.4,zoom*z));draw();}else classifyOld();};
+    box.onclick=ev=>{const g=ev.target.closest('[data-id]'),q=ev.target.closest('[data-q]'),k=ev.target.closest('[data-k]');if(k){const key=k.dataset.k;open.has(key)?open.delete(key):open.add(key);draw();}else if(g)openDetailModal(g.dataset.id);else if(q)showToast('Nhánh chưa khám phá: hãy chụp thêm một thứ thuộc "'+q.dataset.q+'".',{icon:'spark'});};}
+  const tree=build();
+  for(const w of ['Sinh học','Ẩm thực','Hiện tượng','Đời sống']) if(!tree.kids.has(w)) tree.kids.set(w,{name:w,n:0,kids:new Map()});
+  // chỉ bung nhánh đã chạm
+  const prep=(node,key,d)=>{const show=d===0||open.has(key);
+    const kids=show?[...node.kids.values()].map(k=>prep(k,key+'/'+(k.id||k.name),d+1)):[];
+    if(show&&d>0&&!node.id&&node.n) kids.push({ghost:node.name,kids:[],w:1,d:d+1});
+    return {...node,key,d,kids,hidden:!show&&node.kids.size,w:kids.reduce((t,k)=>t+k.w,0)||1};};
+  const t=prep(tree,'r',0);
+  let deep=1; const scan=n=>{deep=Math.max(deep,n.d);n.kids.forEach(scan)}; scan(t);
+  const step=Math.max(100,t.w*56/6.28), C=deep*step+60, W=C*2;
+  const tone=['#ffc4df','#bfe3ff','#d4f4df','#ffe59a','#e5d9ff'], ring={Common:'#7c97b8',Uncommon:'#25a972',Rare:'#2483e0',Epic:'#9860e0',Legendary:'#e8a81c'};
+  let lines='',dots='';
+  const place=(n,a0,a1,px,py,hue)=>{
+    const ang=(a0+a1)/2, x=C+Math.cos(ang)*n.d*step, y=C+Math.sin(ang)*n.d*step;
+    if(n.d) lines+=`<path d="M${px} ${py}H${x}V${y}" fill="none" stroke="${tone[hue]}" stroke-width="${n.ghost?3:6}" ${n.ghost?'stroke-dasharray="6 6"':''}/>`;
+    const label=(txt,dy)=>`<text x="${x}" y="${y+dy}" text-anchor="middle" style="paint-order:stroke;stroke:#fffafd;stroke-width:4px">${escapeHtml(txt.length>15?txt.slice(0,14)+'…':txt)}</text>`;
+    const sq=(r,fill,stroke,extra='')=>`<rect x="${x-r}" y="${y-r}" width="${r*2}" height="${r*2}" fill="${fill}" stroke="${stroke}" stroke-width="4" ${extra}/>`;
+    if(n.ghost) dots+=`<g data-q="${escapeHtml(n.ghost)}">${sq(18,'#d9d5ec','#7d78a6')}${sprite('q',x,y,3)}</g>`;
+    else if(n.id){const e=state.entries.find(v=>v.id===n.id);
+      dots+=`<g data-id="${escapeHtml(n.id)}">${sq(26,'#fffafd',ring[e?.rarity]||ring.Common)}<image href="${e?pixel(e):''}" x="${x-24}" y="${y-24}" width="48" height="48" style="image-rendering:pixelated"/>${label(n.name,40)}</g>`;}
+    else{const art=!n.d?'cell':!n.n?'q':n.n>=25?'oak':n.n>=10?'tree':n.n>=3?'leaf':'sprout', r=n.d?26:34;
+      dots+=`<g data-k="${escapeHtml(n.key)}">${sq(r,tone[hue],'#3b3566',n.hidden?'stroke-dasharray="8 3"':'')}${sprite(art,x,y,n.d?5:7)}${label((n.d?n.name:'Bạn')+' ×'+n.n,r+16)}</g>`;}
+    let at=a0; n.kids.forEach((k,i)=>{const span=(a1-a0)*k.w/n.w; place(k,at,at+span,x,y,n.d?hue:i%5); at+=span;});
+  };
+  place(t,-Math.PI,Math.PI,C,C,4);
+  box.innerHTML=`<svg width="${W*zoom}" height="${W*zoom}" viewBox="0 0 ${W} ${W}" style="display:block" shape-rendering="crispEdges">${lines}${dots}</svg>`;
+  if(box.clientWidth&&!box.dataset.moved){box.scrollLeft=C*zoom-box.clientWidth/2;box.scrollTop=C*zoom-box.clientHeight/2;box.dataset.moved=1;}
+}
+renderCellMap=draw;
+const fold=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+const goto=sel=>{const box=document.getElementById('fqTree'),el=sel?box.querySelector(sel):box.querySelector('[data-k="r"]');if(!el)return;
+  const a=el.getBoundingClientRect(),b=box.getBoundingClientRect();box.scrollBy({left:a.x+a.width/2-b.x-b.width/2,top:a.y+a.height/2-b.y-b.height/2,behavior:'smooth'});};
+function search(text){const q=fold(text.trim());if(!q)return;let hit=null;
+  const walk=(n,key,trail)=>{for(const c of n.kids.values()){if(hit)return;const k=key+'/'+(c.id||c.name);if(fold(c.name).includes(q)){hit={c,k,trail};return;}walk(c,k,[...trail,k]);}};
+  walk(build(),'r',[]);
+  if(!hit)return showToast('Chưa có nhánh hay ảnh nào tên như vậy.',{icon:'spark'});
+  hit.trail.forEach(k=>open.add(k));draw();goto(hit.c.id?`[data-id="${CSS.escape(hit.c.id)}"]`:`[data-k="${CSS.escape(hit.k)}"]`);}
+let drag=null;
+document.addEventListener('pointerdown',e=>{const box=e.target.closest?.('#fqTree');if(box&&e.pointerType==='mouse')drag={box,x:e.clientX+box.scrollLeft,y:e.clientY+box.scrollTop};});
+document.addEventListener('pointermove',e=>{if(drag){drag.box.scrollLeft=drag.x-e.clientX;drag.box.scrollTop=drag.y-e.clientY;}});
+document.addEventListener('pointerup',()=>drag=null);
+window.fqMap={search,center:()=>goto()};
+document.addEventListener('click',ev=>{const o=ev.target.dataset?.o;if(!o)return;open.clear();
+  if(o==='all'){const w=(n,k)=>n.kids.forEach(c=>{if(!c.id){const key=k+'/'+c.name;if(c.n){open.add(key);w(c,key);}}});w(build(),'r');for(const x of ['Sinh học','Ẩm thực','Hiện tượng','Đời sống'])open.add('r/'+x);}draw();});
+let d0=0;
+document.addEventListener('touchmove',ev=>{if(ev.touches.length!==2||!ev.target.closest?.('#fqTree'))return;ev.preventDefault();
+  const [a,b]=ev.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+  if(d0&&Math.abs(d-d0)>12){zoom=Math.min(2,Math.max(.4,zoom*(d>d0?1.1:.9)));d0=d;draw();}else if(!d0)d0=d;},{passive:false});
+document.addEventListener('touchend',()=>d0=0);
+
+async function classifyOld(){
+  const old=real().filter(e=>!e.path?.length).slice(0,20);
+  if(!old.length) return showToast('Mọi ảnh đã có nhánh.',{icon:'spark'});
+  const r=await callGeminiText('Phân loại từng mục thành path 3 cấp từ rộng đến hẹp, tên tiếng Việt quen thuộc, không bịa khi không chắc. Chỉ trả JSON {"items":[{"id":"","path":["","",""]}]}. Dữ liệu: '+JSON.stringify(old.map(e=>({id:e.id,title:e.title,category:e.category}))));
+  if(!r.ok) return showToast('Chưa phân loại được, thử lại sau.',{icon:'warn'});
+  for(const it of r.data.items||[]){const e=old.find(x=>x.id===it.id);if(e&&Array.isArray(it.path)){e.path=it.path;await idbPut('entries',e);}}
+  draw();
+}
+
+// Giữ path từ AI và đổi một nhiệm vụ khi mở nhánh mới
+let lastPath=null;
+const vision=callGeminiVision;
+callGeminiVision=async u=>{const r=await vision(u);lastPath=r.ok&&Array.isArray(r.data?.path)?{url:u,path:r.data.path}:null;return r;};
+const save=saveCurrentScan;
+saveCurrentScan=async auto=>{
+  const n=state.entries.length,url=state.pendingScan?.dataUrl,known=new Set(real().map(e=>pathOf(e).join('/')));
+  await save(auto);
+  if(state.entries.length<=n) return;
+  const e=state.entries[0];
+  if(lastPath&&lastPath.url===url){e.path=lastPath.path;await idbPut('entries',e);}
+  pathOf(e).reduce((k,p)=>{k+='/'+p;open.add(k);return k;},'r');
+  draw();
+  if(!known.has(pathOf(e).join('/'))) await newQuest(e);
+};
+async function newQuest(e){
+  const i=state.quests.findIndex(q=>!q.done&&!(window.fqKeep||[]).includes(q.id)&&q.id!==state.linkedQuestId); if(i<0) return;
+  const branch=pathOf(e).join(' > ');
+  const done=(state.meta.questHistory||[]).slice(-30).map(q=>q.title);
+  const r=await callGeminiText(`Người chơi vừa khám phá "${e.title}" (nhánh ${branch}). Tạo 1 nhiệm vụ chụp ảnh tiếp nối, an toàn, lời đơn giản, không quá chung cũng không quá chi tiết, không trùng: ${JSON.stringify(done)}. Chỉ trả JSON {"title":"","desc":""}`);
+  const leaf=pathOf(e).at(-1);
+  const d=r.ok&&r.data?.title?r.data:{title:'Họ hàng của '+e.title,desc:`Tìm và chụp thêm một thứ cùng nhóm "${leaf==='Chưa phân nhánh'?pathOf(e)[0]:leaf}" nhưng khác cái vừa gặp.`};
+  const old=state.quests[i];
+  Object.assign(old,{wing:normalizeWing(e.category),title:String(d.title).slice(0,70),desc:String(d.desc||'').slice(0,240)});
+  await idbPut('quests',old); renderQuestsTab();
+  showToast('Khám phá mới mở ra nhiệm vụ: '+escapeHtml(old.title),{icon:'quest'});
+}
+draw();
+})();
+</script>
+<style>#fqIdle{border:3px solid #3b3566;background:#fff0f7;color:#3b3566;padding:8px;margin-bottom:6px;font-weight:700}
+#fqIdle button{margin:4px 4px 0 0;padding:10px;border:3px solid #3b3566;background:#ffe59a;color:#3b3566;font-weight:800}</style>
+<script>
+(()=>{
+const ERAS=[[0,'Tế bào đầu tiên'],[5,'Đa bào'],[15,'Biển cổ'],[30,'Lên bờ'],[60,'Văn minh'],[100,'Điểm kỳ dị']];
+const W={Common:1,Uncommon:2,Rare:4,Epic:8,Legendary:16};
+let g={e:0,up:0,t:Date.now(),era:0}; try{Object.assign(g,JSON.parse(localStorage.getItem('fq_idle')||'{}'))}catch(_){}
+const real=()=>state.entries.filter(x=>!x.isSimulated);
+const rate=()=>real().reduce((t,x)=>t+(W[x.rarity]||1),0)*0.1*2**g.up;
+const cost=()=>50*4**g.up;
+const era=n=>n>=200?5+Math.floor(n/100)-1:ERAS.filter(x=>n>=x[0]).length-1;
+const eraName=i=>ERAS[i]?.[1]||'Vũ trụ thứ '+(i-4);
+function ui(){
+  let box=document.getElementById('fqIdle'); const tree=document.getElementById('fqTree'); if(!tree) return;
+  if(!box){ tree.insertAdjacentHTML('beforebegin','<div id="fqIdle"><div id="fqStat"></div><button data-a="tap">Chạm tế bào</button><button data-a="up"></button><button data-a="quest">Mở manh mối (100)</button></div>'); box=document.getElementById('fqIdle'); box.onclick=act; }
+  const n=real().length;
+  document.getElementById('fqStat').textContent=`Kỷ ${eraName(era(n))} · ${Math.floor(g.e)} năng lượng (+${rate().toFixed(1)}/giây) · ${n} khám phá`;
+  box.querySelector('[data-a=up]').textContent=`Tiến hóa x2 (${cost()})`;
+}
+async function act(ev){
+  const a=ev.target.dataset.a;
+  if(a==='tap') g.e+=2**g.up;
+  if(a==='up'&&g.e>=cost()){g.e-=cost();g.up++;playSfx('tap');burstConfetti(24);}
+  if(a==='quest'&&g.e>=100){
+    const q=state.quests.find(x=>!x.done); const have=new Set(real().flatMap(x=>x.path||[]));
+    const empty=Object.entries(window.fqSkel).flatMap(([w,o])=>Object.values(o).flat().filter(k=>!have.has(k)).map(k=>[w,k]));
+    if(q&&empty.length){g.e-=100;const [w,k]=empty[Math.floor(Math.random()*empty.length)];
+      Object.assign(q,{wing:w,title:'Mở nhánh: '+k,desc:`Tìm và chụp một thứ thuộc nhóm "${k}". Chụp rõ, đứng ở chỗ an toàn.`});
+      await idbPut('quests',q);renderQuestsTab();showToast('Manh mối mới nằm ở tab Nhiệm vụ.',{icon:'quest'});}
+  }
+  ui();
+}
+function tick(){
+  const now=Date.now(), dt=Math.min(28800,(now-g.t)/1000); g.t=now; g.e+=rate()*dt;
+  const n=real().length, i=era(n);
+  if(n&&i>g.era){g.era=i;burstConfetti(60);showToast('Bước vào kỷ nguyên mới: '+eraName(i),{icon:'spark'});}
+  localStorage.setItem('fq_idle',JSON.stringify(g)); ui();
+}
+setInterval(tick,1000);
+})();
+</script>
+<style>#fqChatBtn{position:fixed;right:10px;bottom:150px;z-index:60;padding:10px 12px;background:#bfe3ff;color:#3b3566;border:3px solid #3b3566;box-shadow:3px 3px 0 #3b3566;font-weight:800}
+#fqChat{margin:auto;width:min(94vw,440px);padding:10px;border:4px solid #3b3566;background:#fffafd;color:#3b3566}
+#fqLog{height:46vh;overflow:auto;white-space:pre-wrap}#fqLog p{margin:6px 0;padding:8px;background:#eaf6ff;border:2px solid #3b3566}#fqLog p.me{background:#ffdcec}
+#fqChat button,#fqChat input{padding:8px;margin:3px 2px;border:3px solid #3b3566;background:#d4f4df;color:#3b3566;font-weight:700}#fqChat input{width:70%;background:#fff}</style>
+<button id="fqChatBtn">Trợ lý AI</button>
+<dialog id="fqChat"><b>Trợ lý FieldQuest</b> <button data-a="x">Đóng</button><div id="fqLog"></div>
+<button data-a="stat">Số liệu</button><button data-a="new">Đề xuất nhiệm vụ</button><br><input id="fqIn" placeholder="Hỏi gì đó..."><button data-a="send">Gửi</button></dialog>
+<script>
+(()=>{
+const dlg=document.getElementById('fqChat'),log=document.getElementById('fqLog'),inp=document.getElementById('fqIn'),hist=[];let busy=false;
+const real=()=>state.entries.filter(e=>!e.isSimulated);
+const say=(t,me)=>{const p=document.createElement('p');p.textContent=t;if(me)p.className='me';log.appendChild(p);log.scrollTop=log.scrollHeight;return p;};
+const stats=()=>{const c={};real().forEach(e=>{const w=normalizeWing(e.category);c[w]=(c[w]||0)+1});
+  return `Khám phá: ${real().length}\n${Object.entries(c).map(x=>x.join(': ')).join('\n')}\nNhiệm vụ đã xong: ${(state.meta.questHistory||[]).length}`;};
+async function addQuest(q){const old=state.quests.find(x=>!x.done);if(!old)return say('Bảng không còn nhiệm vụ trống.');
+  Object.assign(old,{wing:normalizeWing(q.wing),title:String(q.title).slice(0,70),desc:String(q.desc||'').slice(0,240)});await idbPut('quests',old);renderQuestsTab();say('Đã đưa vào bảng: '+old.title);}
+async function ask(text){
+  if(busy||!text)return;busy=true;say(text,true);const wait=say('Đang nghĩ...');
+  const r=await callGeminiText(`Bạn là trợ lý của game săn ảnh FieldQuest, trả lời tiếng Việt ngắn, dễ hiểu; không chắc thì nói rõ. Bạn không tự sửa được dữ liệu. Số liệu: ${stats()}. Ảnh gần đây: ${real().slice(0,20).map(e=>e.title).join(', ')}. Hội thoại: ${JSON.stringify(hist.slice(-6))}. Người chơi: ${JSON.stringify(text)}. Chỉ trả JSON {"reply":"","quest":null}. Khi người chơi muốn nhiệm vụ, quest={"wing":"Sinh học|Ẩm thực|Hiện tượng|Đời sống","title":"","desc":""}, an toàn, không trùng.`);
+  busy=false;
+  if(!r.ok){wait.textContent='AI chưa trả lời được: '+(r.detail||r.reason);return;}
+  wait.textContent=String(r.data.reply||'');hist.push({hỏi:text,đáp:wait.textContent});
+  const q=r.data.quest;if(q?.title){const p=say(q.title+': '+q.desc),b=document.createElement('button');b.textContent='Nhận nhiệm vụ';b.onclick=()=>{b.remove();addQuest(q)};p.appendChild(b);}
+}
+document.getElementById('fqChatBtn').onclick=()=>dlg.showModal();
+dlg.onclick=ev=>{const a=ev.target.dataset.a;if(a==='x')dlg.close();if(a==='stat')say(stats());if(a==='new')ask('Đề xuất cho mình một nhiệm vụ mới.');if(a==='send'){ask(inp.value.trim());inp.value='';}};
+inp.onkeydown=ev=>{if(ev.key==='Enter'){ask(inp.value.trim());inp.value='';}};
+
+// Nhiệm vụ khó dần theo tiến độ
+const text0=callGeminiText;
+callGeminiText=p=>{if(p.includes('bộ não thiết kế nhiệm vụ')){const n=real().length;
+  p+=`\nĐộ khó theo tiến độ (${n} khám phá): ${n<10?'2 Dễ, 1 Vừa':n<40?'1 Dễ, 1 Vừa, 1 Khó':'1 Vừa, 2 Khó (cần so sánh, tìm dấu hiệu hoặc chụp trước sau)'}. Ưu tiên nhánh người chơi chưa có. Lời đơn giản.`;}return text0(p);};
+// Phân tích quét chi tiết hơn
+const vis=callGeminiVision;
+callGeminiVision=async u=>{const r=await vis(u);if(r.ok&&r.data){const d=r.data;d.short_note=[d.short_note,d.tell&&'Dấu hiệu: '+d.tell,d.fact&&'Bạn biết chưa: '+d.fact].filter(Boolean).join('\n');}return r;};
+
+// Cảnh nền theo kỷ nguyên + thưởng khi đủ cả nhóm
+let shown=-1;
+function scenery(k){ if(k===shown)return; shown=k; const c=document.createElement('canvas');c.width=96;c.height=192;const x=c.getContext('2d');
+  const sky=BG[k].split(',');sky.forEach((col,i)=>{x.fillStyle=col;x.fillRect(0,i*64,96,64)});
+  const r=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+  for(let i=0;i<14;i++){const a=(i*37)%92,b=(i*53)%150;
+    if(k<2){r('#fff',a,b,4,4);r('#8cc6f7',a+1,b+1,2,2);}else if(k===5){r('#fff',a,b,2,2);}else if(k===2){r('#fff',a,b,3,3);}else{r('#fff',a,b/2,10,3);r('#fff',a+2,b/2-2,5,2);}}
+  for(let a=0;a<96;a+=12){const h=8+(a*7)%17;
+    if(k===2){r('#3fae7c',a+4,192-h*2,3,h*2);r('#3fae7c',a+2,192-h,3,3);}
+    else if(k===3){r('#8a6248',a+5,184-h,2,h);r('#3fae7c',a+1,180-h,10,8);r('#3fae7c',a+3,176-h,6,4);}
+    else if(k===4){r('#7a6bb5',a,180-h*2,10,h*2+12);for(let y=184-h*2;y<188;y+=6)r('#ffe59a',a+3,y,3,2);}
+    r(k===5?'#5661a8':'#a8ecc9',a,184,12,8);}
+  document.body.style.setProperty('background',`url(${c.toDataURL()}) center/cover fixed`,'important');document.body.style.imageRendering='pixelated';}
+const BG=['#ffd9ea,#cfeaff,#d4f4df','#e5d9ff,#c6f0e8,#d4f4df','#bfe3ff,#8cc6f7,#a8ecc9','#cfeaff,#d4f4df,#ffe9b8','#ffd9ea,#ffe59a,#bfe3ff','#8f86d6,#c9b8ee,#ffc4df'];
+setInterval(async()=>{
+  const n=real().length,k=[0,5,15,30,60,100].filter(x=>n>=x).length-1;
+  scenery(k);
+  const have=new Set(real().flatMap(e=>e.path||[]));
+  let got=[];try{got=JSON.parse(localStorage.getItem('fq_sets')||'[]')}catch(_){}
+  for(const [w,o] of Object.entries(window.fqSkel||{}))for(const [g,leaves] of Object.entries(o)){
+    if(!got.includes(w+g)&&leaves.every(x=>have.has(x))){got.push(w+g);localStorage.setItem('fq_sets',JSON.stringify(got));
+      await grantLootAndCelebrate(pickLootDrop(true),'Đã lấp đầy cả nhóm '+g+'!');return;}}
+},3000);
+})();
+</script>
+<style>.modal-close{position:sticky!important;top:0!important;float:right;min-width:44px;min-height:44px;z-index:20!important}
+.fqX{position:sticky;top:0;float:right;min-width:44px;min-height:44px;font-size:20px;background:#ffc4df!important}
+#fqChatBtn,#fqRecapBtn{bottom:88px!important;font-size:12px;padding:8px!important}#fqChatBtn{right:108px!important}body{padding-bottom:140px}</style>
+<script>
+(()=>{
+// Nút ✕ và chạm ra ngoài để đóng mọi bảng
+for(const d of document.querySelectorAll('dialog')){
+  const add=()=>{if(d.querySelector(':scope>.fqX'))return;const x=document.createElement('button');x.className='fqX';x.textContent='✕';x.setAttribute('aria-label','Đóng');x.onclick=ev=>{ev.stopPropagation();d.close();};d.prepend(x);};
+  add(); new MutationObserver(add).observe(d,{childList:true});
+  d.addEventListener('pointerdown',ev=>{const r=d.getBoundingClientRect();if(ev.target===d&&(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom))d.close();});
+}
+document.addEventListener('click',ev=>{const t=ev.target;
+  if(t.closest('.modal-close')){t.closest('.modal-bg')?.classList.remove('open');return;}
+  if(t.classList.contains('modal-bg')&&t.id!=='celebrateModal')t.classList.remove('open');});
+// Mỗi ảnh được dò với mọi nhiệm vụ đang mở
+let verdict=null;
+const vis=callGeminiVision;
+callGeminiVision=async u=>{const r=await vis(u);verdict=null;
+  if(r.ok){let done=r.data.quest_done,why=r.data.quest_why;
+    if(!Array.isArray(done)){const m=await callGeminiText('Vật trong ảnh: '+JSON.stringify([r.data.title,r.data.short_note])+'. Nhiệm vụ: '+JSON.stringify([...state.quests.filter(q=>!q.done),window.fqChain?.()].filter(Boolean).map(q=>[q.id,q.title,q.desc]))+'. Chỉ trả JSON {"quest_done":[id đạt rõ ràng],"quest_why":""}');done=m.data?.quest_done;why=m.data?.quest_why;}
+    if(Array.isArray(done))verdict={url:u,done,why};}
+  return r;};
+const save=saveCurrentScan;
+saveCurrentScan=async auto=>{
+  const v=verdict&&verdict.url===state.pendingScan?.dataUrl?verdict:null, n=state.entries.length;
+  if(v&&state.linkedQuestId&&!v.done.includes(state.linkedQuestId)&&!(state.pendingScan.dupMatch&&!state.pendingScan.dupOverride)){
+    state.linkedQuestId=null;renderScanQuestBanner();showToast('Ảnh được lưu, nhiệm vụ đã gắn chưa đạt: '+escapeHtml(String(v.why||'')),{icon:'warn',duration:5000});}
+  const ids=v?state.quests.filter(q=>!q.done&&v.done.includes(q.id)&&q.id!==state.linkedQuestId).map(q=>q.id):[];
+  window.fqKeep=ids;
+  await save(auto);
+  window.fqKeep=[];
+  if(state.entries.length>n) window.fqAdvance?.(v?v.done:[]);
+  if(state.entries.length<=n) return;
+  for(const id of ids){const t=state.quests.find(q=>q.id===id)?.title;await completeQuest(id);if(t)showToast('Hoàn thành nhiệm vụ: '+escapeHtml(t),{icon:'quest',duration:5000});}
+  goals();
+};
+
+// Mục tiêu ngày và tuần
+function goals(){
+  const grid=document.getElementById('questBoardGrid'); if(!grid) return;
+  let box=document.getElementById('fqGoals'); if(!box){grid.insertAdjacentHTML('beforebegin','<div id="fqGoals" style="border:3px solid #3b3566;background:#fff0f7;color:#3b3566;padding:8px;margin-bottom:8px;font-weight:700;white-space:pre-line"></div>');box=document.getElementById('fqGoals');}
+  const day=new Date();day.setHours(0,0,0,0);const week=new Date(day);week.setDate(day.getDate()-(day.getDay()+6)%7);
+  const count=t=>state.entries.filter(e=>!e.isSimulated&&e.createdAt>=t).length;
+  let got={};try{got=JSON.parse(localStorage.getItem('fq_goals')||'{}')}catch(_){}
+  const rows=[['d',day,3,30,'Hôm nay'],['w',week,15,150,'Tuần này']];
+  box.textContent=rows.map(([k,t,goal,xp,name])=>`${name}: ${Math.min(goal,count(+t))}/${goal} ảnh, thưởng ${xp} XP${got[k]===+t?' (đã nhận)':''}`).join('\n');
+  for(const [k,t,goal,xp,name] of rows) if(count(+t)>=goal&&got[k]!==+t){got[k]=+t;localStorage.setItem('fq_goals',JSON.stringify(got));awardXp(xp,'Mục tiêu '+name.toLowerCase());}
+}
+// Đổi một nhiệm vụ không hợp
+const quests=renderQuestsTab;
+renderQuestsTab=()=>{quests();goals();
+  [...document.getElementById('questBoardGrid').children].forEach((card,i)=>{const q=state.quests[i];if(!q||q.done)return;
+    const b=document.createElement('button');b.className='btn btn-soft btn-xs';b.textContent='Đổi nhiệm vụ';
+    b.onclick=async ev=>{ev.stopPropagation();b.disabled=true;
+      const r=await callGeminiText('Tạo 1 nhiệm vụ chụp ảnh khác, an toàn, lời đơn giản, không trùng: '+JSON.stringify(state.quests.map(x=>x.title))+'. Chỉ trả JSON {"wing":"Sinh học|Ẩm thực|Hiện tượng|Đời sống","title":"","desc":""}');
+      if(!r.ok||!r.data?.title){b.disabled=false;return showToast('Chưa đổi được, thử lại sau.',{icon:'warn'});}
+      Object.assign(q,{wing:normalizeWing(r.data.wing),title:String(r.data.title).slice(0,70),desc:String(r.data.desc||'').slice(0,240)});await idbPut('quests',q);renderQuestsTab();};
+    card.appendChild(b);});};
+
+// Sửa tay hoặc quét lại trong bảng chi tiết
+const detail=openDetailModal;
+openDetailModal=id=>{detail(id);const e=state.entries.find(x=>x.id===id),m=document.querySelector('#detailModal .modal');if(!e||!m)return;
+  document.getElementById('fqEdit')?.remove();
+  m.insertAdjacentHTML('beforeend','<div id="fqEdit"><p><b>Sửa khi AI nhận sai</b></p><input id="fqT" aria-label="Tên" style="width:100%"><input id="fqB" aria-label="Nhánh" placeholder="Động vật, Côn trùng" style="width:100%"><button class="btn btn-soft" data-s="save">Lưu sửa</button> <button class="btn btn-gold" data-s="scan">Quét lại</button></div>');
+  const T=document.getElementById('fqT'),B=document.getElementById('fqB');T.value=e.title;B.value=(e.path||[]).join(', ');
+  document.getElementById('fqEdit').onclick=async ev=>{const a=ev.target.dataset.s;if(!a)return;
+    if(a==='save'){e.title=T.value.trim()||e.title;e.path=B.value.split(',').map(x=>x.trim()).filter(Boolean);e.needsAiRetry=false;}
+    else{ev.target.disabled=true;const r=await vis(e.photo_thumb);ev.target.disabled=false;if(!r.ok)return showToast('Chưa quét được, thử lại sau.',{icon:'warn'});
+      T.value=r.data.title||e.title;B.value=(r.data.path||e.path||[]).join(', ');return showToast('Xem kết quả rồi bấm Lưu sửa.',{icon:'spark'});}
+    await idbPut('entries',e);renderAll();renderCellMap();showToast('Đã lưu sửa.',{icon:'spark'});};};
+
+// Nút Quét nằm giữa; Cài đặt chuyển lên góc trên
+const dock=renderDock;
+renderDock=()=>{dock();const d=document.getElementById('bottomDock');const by=id=>[...d.children].find(b=>b.getAttribute('onclick').includes(`'${id}'`));
+  by('settings')?.remove();['quests','cellmap','scan','museum','loot'].forEach(id=>d.appendChild(by(id)));by('scan').classList.add('fqScan');};
+document.body.insertAdjacentHTML('beforeend','<style>.fqScan{transform:translateY(-10px) scale(1.15);background:#ffc4df!important;border:3px solid #3b3566!important}#fqSet{position:fixed;top:calc(6px + env(safe-area-inset-top,0px));left:8px;z-index:60;height:36px;padding:4px 10px;background:#d4f4df;color:#3b3566;border:3px solid #3b3566;font-weight:800}</style><button id="fqSet">Cài đặt</button>');
+document.getElementById('fqSet').onclick=()=>switchTab('settings');
+renderDock();renderQuestsTab();
+})();
+</script>
+<style>#fqChatBtn,#fqRecapBtn{top:calc(6px + env(safe-area-inset-top,0px))!important;bottom:auto!important;height:36px;padding:4px 10px!important;box-shadow:2px 2px 0 #3b3566!important}
+#fqRecapBtn{right:8px!important}#fqChatBtn{right:100px!important}body{padding-top:48px!important;padding-bottom:90px!important}.hud{background:#5661a8!important}</style>
+<style>:root,:root[data-theme]{--board-bg:linear-gradient(#5661a8,#7a6bb5)!important}</style>
+<style>#fqSet{left:auto!important;right:8px!important;width:82px;padding:4px!important;font-size:12px}#fqRecapBtn{right:96px!important}#fqChatBtn{right:190px!important}</style>
+<style>#fqSet{display:none}#fqRecapBtn{right:8px!important}#fqChatBtn{right:100px!important}
+#bottomDock{display:flex!important;flex-wrap:nowrap!important}#bottomDock .dock-btn{flex:1 1 0;min-width:0;padding-left:0;padding-right:0;font-size:10px}
+.fqGrow{animation:fqg .5s steps(2) 6}@keyframes fqg{50%{opacity:.15}}
+#fqFind{display:flex;gap:4px;margin-bottom:6px}#fqFind input{flex:1;min-width:0;padding:8px;border:3px solid #3b3566}#fqFind button{padding:8px;border:3px solid #3b3566;background:#bfe3ff;color:#3b3566;font-weight:700}</style>
+<script>
+(()=>{
+// Thanh dưới 7 nút: Quét ở chính giữa, Cài đặt ngoài cùng bên phải
+const dock=renderDock;
+renderDock=()=>{dock();const d=document.getElementById('bottomDock');
+  const by=id=>[...d.children].find(b=>b.getAttribute('onclick')?.includes(`'${id}'`));
+  const mk=(html)=>{const b=document.createElement('button');b.className='dock-btn';b.innerHTML=html;return b;};
+  const dexBtn=mk(pxSvg('museum',22)+'<span>Đồ giám</span>');dexBtn.onclick=()=>{switchTab('cellmap');document.getElementById('fqDexBtn')?.click();};
+  const set=mk(pxSvg('gear',22)+'<span>Cài đặt</span>');set.setAttribute('onclick',"switchTab('settings')");if(state.activeTab==='settings')set.classList.add('active');
+  const loot=by('loot');loot.querySelector('span').textContent='Quà';
+  [by('quests'),by('cellmap'),dexBtn,by('scan'),by('museum'),loot,set].forEach(b=>d.appendChild(b));};
+renderDock();
+// Ô tìm kiếm trên bản đồ
+const tree=document.getElementById('fqTree');
+if(tree){tree.insertAdjacentHTML('beforebegin','<div id="fqFind"><input placeholder="Tìm nhánh hoặc ảnh" aria-label="Tìm trên bản đồ"><button data-f="find">Tìm</button><button data-f="mid">Về giữa</button></div>');
+  const box=document.getElementById('fqFind'),inp=box.querySelector('input');
+  box.onclick=e=>{if(e.target.dataset.f==='find')fqMap.search(inp.value);if(e.target.dataset.f==='mid')fqMap.center();};
+  inp.onkeydown=e=>{if(e.key==='Enter')fqMap.search(inp.value);};}
+// Nhánh mới nhấp nháy
+const save=saveCurrentScan;
+saveCurrentScan=async auto=>{const n=state.entries.length;await save(auto);if(state.entries.length>n){const id=state.entries[0].id;renderCellMap();
+  document.querySelector(`#fqTree [data-id="${CSS.escape(id)}"]`)?.classList.add('fqGrow');}};
+// So sánh theo thời gian
+const detail=openDetailModal;
+openDetailModal=id=>{detail(id);const e=state.entries.find(x=>x.id===id),m=document.querySelector('#detailModal .modal');document.getElementById('fqCmp')?.remove();if(!e||!m)return;
+  const same=state.entries.filter(x=>x.id!==id&&!x.isSimulated&&normalizeWing(x.category)===normalizeWing(e.category));if(!same.length)return;
+  m.insertAdjacentHTML('beforeend','<div id="fqCmp"><p><b>So sánh theo thời gian</b></p><select aria-label="Chọn ảnh để so sánh" style="width:100%"><option value="">Chọn ảnh</option>'+same.map(x=>`<option value="${escapeHtml(x.id)}">${escapeHtml(x.title)} (${fmtDate(x.createdAt)})</option>`).join('')+'</select><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"></div></div>');
+  const box=document.getElementById('fqCmp');box.querySelector('select').onchange=ev=>{const o=same.find(x=>x.id===ev.target.value);
+    box.querySelector('div').innerHTML=o?[e,o].sort((a,b)=>a.createdAt-b.createdAt).map(x=>`<figure style="margin:0"><img src="${escapeHtml(x.photo_thumb||'')}" alt="" style="width:100%"><figcaption>${fmtDate(x.createdAt)}</figcaption></figure>`).join(''):'';};};
+})();
+</script>
+<style>#fqDexBtn{display:none!important}#openRecapBtn{display:none!important}
+#fqPlus{border:3px solid #3b3566;background:#effaf4;color:#3b3566;padding:8px;margin-bottom:8px}
+#fqPlus .bd{display:inline-block;margin:2px;padding:3px 6px;border:2px solid #3b3566;background:#ffe59a;font-size:11px;font-weight:700}#fqPlus .bd.off{background:#e5e3ee;opacity:.6}
+#fqPlus button,#fqHelp button{padding:8px;border:3px solid #3b3566;background:#bfe3ff;color:#3b3566;font-weight:700}
+#fqHelp{margin:auto;width:min(92vw,380px);border:4px solid #3b3566;background:#fffafd;color:#3b3566;padding:14px}</style>
+<dialog id="fqHelp"><b>Chào bạn đến FieldQuest</b><ol><li>Bấm Quét AI ở giữa rồi chụp một thứ quanh bạn.</li><li>AI tự lưu, tự dò nhiệm vụ và gắn vào bản đồ.</li><li>Đồ giám giữ mọi khám phá. Cài đặt ở góc phải dưới.</li><li>Thỉnh thoảng tải bản sao lưu để khỏi mất ảnh.</li></ol><button>Bắt đầu chơi</button></dialog>
+<script>
+(()=>{
+const real=()=>state.entries.filter(e=>!e.isSimulated);
+const CHAINS=[['Một cái cây',['chiếc lá','hoa hoặc nụ','quả hoặc hạt']],['Một món ăn',['nguyên liệu','lúc đang chế biến','món đã xong']],['Một công việc',['dụng cụ','người hoặc tay đang làm (xin phép trước)','thành quả']]];
+let c={i:0,step:0,first:''};try{Object.assign(c,JSON.parse(localStorage.getItem('fq_chain')||'{}'))}catch(_){}
+const cur=()=>CHAINS[c.i%CHAINS.length];
+window.fqChain=()=>({id:'chain',title:cur()[0]+': '+cur()[1][c.step],desc:'Ảnh '+cur()[1][c.step]+(c.first?', liên quan tới "'+c.first+'" đã chụp':'')});
+window.fqAdvance=async done=>{ if(!done.includes('chain')){card();return;}
+  if(!c.step)c.first=state.entries[0].title; c.step++;
+  const end=c.step>=3; if(end){c.i++;c.step=0;c.first='';}
+  localStorage.setItem('fq_chain',JSON.stringify(c)); card();
+  showToast(end?'Hoàn thành cả chuỗi nhiệm vụ!':'Xong một bước của chuỗi!',{icon:'quest'});
+  if(end){await awardXp(80,'Chuỗi nhiệm vụ');await grantLootAndCelebrate(pickLootDrop(true),'Quà hoàn thành chuỗi!');} };
+// Sinh vật đồng hành
+const PET=[[0,'Mầm tế bào',['..####..','.#gggg#.','#g#gg#g#','#gggggg#','#gg##gg#','.#gggg#.','..####..']],
+[5,'Bé mầm',['..#..#..','...##...','..####..','.#gggg#.','#g#gg#g#','#gggggg#','.######.']],
+[20,'Tinh linh lá',['#..##..#','##gggg##','.#g#g#g.','.#gggg#.','#gg##gg#','.#gggg#.','.#....#.']],
+[60,'Thần rừng',['#.#..#.#','########','#gggggg#','#g#gg#g#','#gggggg#','##g##g##','##....##']]];
+const pet=rows=>`<svg width="64" height="56" viewBox="0 0 8 7" shape-rendering="crispEdges" style="float:left;margin-right:8px">${rows.map((r,y)=>[...r].map((p,x)=>p==='.'?'':`<rect x="${x}" y="${y}" width="1" height="1" fill="${p==='#'?'#3b3566':'#6fd6a6'}"/>`).join('')).join('')}</svg>`;
+function card(){
+  const grid=document.getElementById('questBoardGrid'); if(!grid) return;
+  let box=document.getElementById('fqPlus'); if(!box){grid.insertAdjacentHTML('beforebegin','<div id="fqPlus"></div>');box=document.getElementById('fqPlus');box.onclick=e=>{if(e.target.dataset.b){exportJson();localStorage.setItem('fq_backup',Date.now());card();}};}
+  const list=real(), n=list.length, p=[...PET].reverse().find(x=>n>=x[0]), next=PET.find(x=>x[0]>n);
+  const has=w=>list.some(e=>normalizeWing(e.category)===w);
+  const badges=[['Bước đầu',n>=1],['10 khám phá',n>=10],['50 khám phá',n>=50],['Đủ 4 nhánh',['Sinh học','Ẩm thực','Hiện tượng','Đời sống'].every(has)],['Săn hiếm',list.some(e=>['Epic','Legendary'].includes(e.rarity))],['Xong chuỗi',c.i>0]];
+  const old=Date.now()-(+localStorage.getItem('fq_backup')||0)>7*864e5;
+  box.innerHTML=`${pet(p[2])}<b>${p[1]}</b><br><small>${next?`Còn ${next[0]-n} khám phá để tiến hóa`:'Đã tiến hóa tối đa'}</small><div style="clear:both"></div>
+  <p><b>Chuỗi: ${cur()[0]}</b> (bước ${c.step+1}/3)<br>Chụp ${cur()[1][c.step]}${c.first?` của "${escapeHtml(c.first)}"`:''}.</p>
+  <div>${badges.map(([t,ok])=>`<span class="bd ${ok?'':'off'}">${t}</span>`).join('')}</div>
+  ${n&&old?'<p>Đã hơn 7 ngày chưa sao lưu. <button data-b="1">Tải bản sao lưu</button></p>':''}`;
+}
+const quests=renderQuestsTab; renderQuestsTab=()=>{quests();card();}; card();
+// Đồ giám chỉ còn ở thanh dưới, có icon quyển sách riêng
+const book='<svg width="22" height="22" viewBox="0 0 8 8" shape-rendering="crispEdges"><path fill="#3b3566" d="M0 1h8v6H0z"/><path fill="#ffc4df" d="M1 2h2.5v4H1z"/><path fill="#bfe3ff" d="M4.5 2H7v4H4.5z"/></svg>';
+const dock=renderDock; renderDock=()=>{dock();const b=[...document.getElementById('bottomDock').children].find(x=>x.textContent.includes('Đồ giám'));if(b)b.innerHTML=book+'<span>Đồ giám</span>';}; renderDock();
+// Hướng dẫn lần đầu
+const help=document.getElementById('fqHelp'); help.querySelector('button').onclick=()=>{localStorage.setItem('fq_help','1');help.close();};
+if(!localStorage.getItem('fq_help')) help.showModal();
+document.getElementById('fqRecapBtn').textContent='Recap';
+})();
+</script>
+<style>#fqDaily{border:3px solid #3b3566;background:#ffe9f3;color:#3b3566;padding:8px;margin-bottom:8px}#fqDaily button{padding:8px;margin:4px 4px 0 0;border:3px solid #3b3566;background:#ffe59a;color:#3b3566;font-weight:700}#fqDaily img{width:64px;height:64px;object-fit:cover;float:right}</style>
+<script>
+(()=>{
+const real=()=>state.entries.filter(e=>!e.isSimulated);
+// AI lỗi hoặc hết lượt: vẫn lưu ảnh, quét bù sau
+const run=runScanAi;
+runScanAi=async(seq,auto=false)=>{const before=state.pendingScan,n=state.entries.length;await run(seq,auto);
+  if(auto&&before&&state.pendingScan===before&&!before.aiModel&&!before.dupMatch){
+    before.needsAiRetry=true;state.linkedQuestId=null;await saveCurrentScan(true);
+    if(state.entries.length>n){const e=state.entries[0];e.fqPending=true;await idbPut('entries',e);showToast('AI đang bận, ảnh đã được giữ và sẽ tự quét bù.',{icon:'spark',duration:5000});}}};
+let busy=false;
+async function catchUp(){
+  const e=real().find(x=>x.fqPending); if(!e||busy||document.hidden)return; busy=true;
+  try{const r=await callGeminiVision(e.photo_thumb);
+    if(r.ok){ if(e.title.startsWith('Khám phá ')&&r.data.title)e.title=r.data.title;
+      e.category=normalizeWing(r.data.category);e.rarity=r.data.rarity||e.rarity;e.path=r.data.path||e.path;e.short_note=r.data.short_note||e.short_note;
+      e.fqPending=false;e.needsAiRetry=(r.data.confidence||0)<0.62;await idbPut('entries',e);renderAll();renderCellMap();
+      for(const q of state.quests.filter(q=>!q.done&&(r.data.quest_done||[]).includes(q.id)))await completeQuest(q.id);
+      showToast('Đã quét bù: '+escapeHtml(e.title),{icon:'spark'});}
+  }finally{busy=false;}
+}
+setInterval(catchUp,300000); setTimeout(catchUp,8000);
+// Rương quà mỗi ngày và kỷ niệm cũ
+function daily(){
+  const grid=document.getElementById('questBoardGrid'); if(!grid)return;
+  let box=document.getElementById('fqDaily'); if(!box){grid.insertAdjacentHTML('beforebegin','<div id="fqDaily"></div>');box=document.getElementById('fqDaily');
+    box.onclick=async ev=>{const a=ev.target.dataset.a;
+      if(a==='chest'&&localStorage.getItem('fq_chest')!==todayStr()){localStorage.setItem('fq_chest',todayStr());daily();await awardXp(15,'Rương mỗi ngày');if(Math.random()<0.2)await grantLootAndCelebrate(pickLootDrop(false),'Rương hôm nay có đồ!');}
+      if(a==='memo'){const l=real();if(l.length)openDetailModal(l[Math.floor(Math.random()*l.length)].id);}};}
+  const old=real().filter(e=>Date.now()-e.createdAt>7*864e5), m=old[new Date().getDate()%(old.length||1)], opened=localStorage.getItem('fq_chest')===todayStr();
+  box.innerHTML=(m?`<img src="${escapeHtml(m.photo_thumb||'')}" alt=""><b>Kỷ niệm ${fmtDate(m.createdAt)}</b><br>${escapeHtml(m.title)}<br>`:'')+
+    `<button data-a="chest" ${opened?'disabled':''}>${opened?'Đã mở rương hôm nay':'Mở rương hôm nay'}</button><button data-a="memo">Xem lại ngẫu nhiên</button><div style="clear:both"></div>`;
+}
+const quests=renderQuestsTab;renderQuestsTab=()=>{quests();daily();};daily();
+})();
+</script>
+<style>#bottomDock .dock-btn:nth-child(-n+2){flex:3 1 0}#bottomDock .dock-btn:nth-child(n+3){flex:2 1 0}
+#fqDexMuseum{width:100%;padding:10px;margin-bottom:8px;border:3px solid #3b3566;background:#ffe59a;color:#3b3566;font-weight:800}</style>
+<script>
+(()=>{
+const dock=renderDock;renderDock=()=>{dock();[...document.getElementById('bottomDock').children].find(b=>b.textContent.includes('Đồ giám'))?.remove();};renderDock();
+const tab=document.getElementById('tab-museum');
+tab.insertAdjacentHTML('afterbegin','<button id="fqDexMuseum">Mở Đồ giám</button>');
+document.getElementById('fqDexMuseum').onclick=()=>document.getElementById('fqDexBtn')?.click();
 })();
 </script>
 </body>
