@@ -494,7 +494,8 @@ draw();
 <script>
 (()=>{
 const FB_VER='10.14.1';
-let fbPromise=null,fbAuth=null,fbUser=null;
+const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.appdata';
+let fbPromise=null,fbAuth=null,fbUser=null,fbToken=sessionStorage.sa_fb_tok||'',fbSyncNote='',fbSyncing=false;
 const getFbCfg=()=>{try{const c=JSON.parse(localStorage.sa_fb||'{}');return c&&c.apiKey&&c.authDomain&&c.projectId?c:null}catch{return null}};
 const loadScript=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(Error('Không tải được Firebase SDK.'));document.head.append(s)});
 async function initFb(){
@@ -506,15 +507,86 @@ async function initFb(){
       if(!window.firebase.auth)await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-auth-compat.js`);
       const app=window.firebase.apps?.length?window.firebase.app():window.firebase.initializeApp(cfg);
       fbAuth=app.auth();
-      fbAuth.onAuthStateChanged(u=>{fbUser=u;if(tab==='set')draw()});
+      fbAuth.onAuthStateChanged(u=>{fbUser=u;if(!u){fbToken='';delete sessionStorage.sa_fb_tok}if(tab==='set')draw()});
       return fbAuth;
     })().catch(err=>{fbPromise=null;throw err});
   }
   return fbPromise;
 }
+async function ensureDriveToken(){
+  if(fbToken)return fbToken;
+  const auth=await initFb();
+  const provider=new window.firebase.auth.GoogleAuthProvider();
+  provider.addScope(DRIVE_SCOPE);
+  const res=await auth.signInWithPopup(provider);
+  fbUser=res.user;
+  fbToken=res.credential?.accessToken||'';
+  if(fbToken)sessionStorage.sa_fb_tok=fbToken;
+  if(!fbToken)throw Error('Không lấy được quyền Google Drive. Hãy bấm Đăng nhập Google lại.');
+  return fbToken;
+}
+async function fbDriveCall(url,opts={}){
+  const tok=await ensureDriveToken();
+  const r=await fetch(url,{...opts,headers:{Authorization:'Bearer '+tok,...opts.headers}});
+  if(r.status===401){fbToken='';delete sessionStorage.sa_fb_tok;throw Error('Phiên Google Drive hết hạn. Bấm Đăng nhập Google lại.')}
+  if(!r.ok){
+    let msg='';try{const j=await r.json();msg=j?.error?.message||''}catch{}
+    throw Error('Drive lỗi '+r.status+(msg?': '+msg.slice(0,120):''));
+  }
+  return r;
+}
+async function fbDriveFind(){
+  const api='https://www.googleapis.com/drive/v3/files';
+  const r=await fbDriveCall(api+"?spaces=appDataFolder&q=name%3D'sananh.json'&fields=files(id)");
+  return (await r.json()).files?.[0]||null;
+}
+async function fbDrivePush(quiet){
+  if(fbSyncing)return;
+  fbSyncing=true;
+  if(!quiet)say('Đang đẩy toàn bộ ảnh lên Google Drive...',[]);
+  try{
+    const f=await fbDriveFind();
+    const init=await fbDriveCall(`https://www.googleapis.com/upload/drive/v3/files${f?'/'+f.id:''}?uploadType=resumable`,{
+      method:f?'PATCH':'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(f?{}:{name:'sananh.json',parents:['appDataFolder']})
+    });
+    await fbDriveCall(init.headers.get('Location'),{method:'PUT',body:makeBackup()});
+    localStorage.sa_bk=Date.now();
+    fbSyncNote=`Đã đẩy ${list.length} ảnh lên Google Drive lúc ${new Date().toLocaleTimeString('vi-VN')}.`;
+    if(!quiet)say(fbSyncNote);
+  }catch(err){
+    fbSyncNote='Lỗi đồng bộ Drive: '+(err?.message||'Thử lại sau.');
+    if(!quiet)say(fbSyncNote);
+  }finally{fbSyncing=false;if(tab==='set')draw()}
+}
+async function fbDrivePull(quiet){
+  if(fbSyncing)return;
+  fbSyncing=true;
+  if(!quiet)say('Đang tải ảnh từ Google Drive...',[]);
+  try{
+    const f=await fbDriveFind();
+    if(!f){
+      fbSyncNote='Google Drive chưa có bản sao lưu sananh.json.';
+      if(!quiet)say(fbSyncNote);
+      return;
+    }
+    const text=await (await fbDriveCall(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).text();
+    await restore(text);
+    fbSyncNote=`Đã tải ${list.length} ảnh từ Google Drive lúc ${new Date().toLocaleTimeString('vi-VN')}.`;
+    if(!quiet)say(fbSyncNote);
+  }catch(err){
+    fbSyncNote='Lỗi tải Drive: '+(err?.message||'Thử lại sau.');
+    if(!quiet)say(fbSyncNote);
+  }finally{fbSyncing=false;if(tab==='set')draw()}
+}
+async function fbAutoSync(){
+  if(list.length>0)return fbDrivePush(false);
+  return fbDrivePull(false);
+}
 function fbHtml(){
   const cfg=getFbCfg()||{};
-  const status=fbUser?`Đã đăng nhập: ${esc(fbUser.displayName||fbUser.email||'Google')}${fbUser.email?' ('+esc(fbUser.email)+')':''}`:'Chưa đăng nhập Google bằng Firebase.';
+  const status=fbUser?`Đã đăng nhập: ${esc(fbUser.displayName||fbUser.email||'Google')}${fbUser.email?' ('+esc(fbUser.email)+')':''}${fbSyncNote?' · '+esc(fbSyncNote):''}`:'Chưa đăng nhập Google bằng Firebase.';
   return `<div id="fb-box" style="margin-top:16px;padding-top:12px;border-top:2px dashed #2d2a4a">
     <p><b>Đăng nhập Google (Firebase)</b></p>
     <p class="sub" id="fb-status">${status}</p>
@@ -524,8 +596,16 @@ function fbHtml(){
     <button id="fb-save">Lưu Firebase</button>
     <button id="fb-in" ${fbUser?'hidden':''}>Đăng nhập Google</button>
     <button id="fb-out" ${fbUser?'':'hidden'}>Đăng xuất</button>
+    <button id="fb-push" ${fbUser?'':'hidden'}>☁️ Đẩy toàn bộ lên Drive</button>
+    <button id="fb-pull" ${fbUser?'':'hidden'}>☁️ Tải từ Drive về</button>
   </div>`;
 }
+const prevKeep=keep;
+keep=async e=>{
+  const n=list.length;
+  await prevKeep(e);
+  if(list.length>n&&fbToken)fbDrivePush(true).catch(()=>{});
+};
 const prevDraw=draw;
 draw=()=>{
   prevDraw();
@@ -539,7 +619,7 @@ document.addEventListener('click',async ev=>{
     const cfg={apiKey:$('#fb-apiKey').value.trim(),authDomain:$('#fb-authDomain').value.trim(),projectId:$('#fb-projectId').value.trim()};
     if(!cfg.apiKey||!cfg.authDomain||!cfg.projectId)return say('Nhập đủ 3 mục Firebase trước khi lưu.');
     localStorage.sa_fb=JSON.stringify(cfg);
-    fbPromise=null;fbAuth=null;fbUser=null;
+    fbPromise=null;fbAuth=null;fbUser=null;fbToken='';delete sessionStorage.sa_fb_tok;
     say('Đã lưu cấu hình Firebase.');
     return;
   }
@@ -548,20 +628,25 @@ document.addEventListener('click',async ev=>{
       say('Đang mở đăng nhập Google...',[]);
       const auth=await initFb();
       const provider=new window.firebase.auth.GoogleAuthProvider();
+      provider.addScope(DRIVE_SCOPE);
       const res=await auth.signInWithPopup(provider);
       fbUser=res.user;
+      fbToken=res.credential?.accessToken||'';
+      if(fbToken)sessionStorage.sa_fb_tok=fbToken;
       draw();
-      say('Đăng nhập thành công: '+(fbUser.displayName||fbUser.email||'Google'));
+      await fbAutoSync();
     }catch(err){
       say('Lỗi Firebase: '+(err?.message||'Không đăng nhập được.'));
     }
     return;
   }
+  if(id==='fb-push'){await fbDrivePush(false);return}
+  if(id==='fb-pull'){await fbDrivePull(false);return}
   if(id==='fb-out'){
     try{
       const auth=await initFb();
       await auth.signOut();
-      fbUser=null;
+      fbUser=null;fbToken='';delete sessionStorage.sa_fb_tok;fbSyncNote='';
       draw();
       say('Đã đăng xuất Firebase.');
     }catch(err){
@@ -571,6 +656,144 @@ document.addEventListener('click',async ev=>{
 });
 if(getFbCfg()){initFb().catch(()=>{})}
 if(tab==='set')draw();
+})();
+</script>
+
+<style>
+@media(min-width:600px){
+  body[data-tab=map]{max-width:none;width:100%;padding:16px 24px 100px}
+  body[data-tab=map] #tree{width:100%;height:calc(100vh - 230px);min-height:62vh}
+}
+</style>
+<script>
+(()=>{
+const getInRange=()=>{
+  const days=+($('#days')?.value||7);
+  const label=$('#days')?.selectedOptions?.[0]?.textContent||(days+' ngày');
+  const items=list.filter(e=>e.t>Date.now()-days*864e5).sort((a,b)=>a.t-b.t);
+  return{days,label,items};
+};
+async function makeCardBlob(e){
+  const im=new Image();im.src=e.img;await im.decode();
+  const c=document.createElement('canvas');c.width=600;c.height=800;
+  const x=c.getContext('2d'),m=Math.min(im.width,im.height);
+  x.fillStyle={Hiếm:'#8cc6f7','Rất hiếm':'#ffd34d'}[e.rarity]||'#b8ebc9';
+  x.fillRect(0,0,600,800);
+  x.fillStyle='#fff';x.fillRect(24,24,552,752);
+  x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,48,130,504,504);
+  x.fillStyle='#2d2a4a';x.font='900 36px sans-serif';x.fillText(e.name,48,88,504);
+  x.font='700 28px sans-serif';x.fillText(e.cat+' · '+(e.group||''),48,690,504);
+  x.fillText((e.rarity||'Thường')+' · '+new Date(e.t).toLocaleDateString('vi-VN'),48,735);
+  return new Promise(ok=>c.toBlob(ok,'image/png'));
+}
+function buildEncyclopedia(items,label){
+  const byCat={};
+  for(const e of items){const k=e.cat||'Đời sống';(byCat[k]??=[]).push(e)}
+  const cats=Object.keys(byCat);
+  const safe=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const rarColor=r=>r==='Rất hiếm'?'#ffd34d':r==='Hiếm'?'#8cc6f7':'#b8ebc9';
+  const catCol=c=>HUE[c]||'#e9e4ff';
+  const nowStr=new Date().toLocaleDateString('vi-VN');
+  const toc=cats.map(c=>`<a class="toc-item" href="#cat-${encodeURIComponent(c)}" style="--c:${catCol(c)}"><span>${ICON[c]||'📌'} ${safe(c)}</span><b>${byCat[c].length}</b></a>`).join('');
+  const sections=cats.map(c=>{
+    const cards=byCat[c].map((e,i)=>`<article class="entry" style="--c:${catCol(c)}">
+      <div class="photo"><img src="${safe(e.img)}" alt="${safe(e.name)}"><span class="badge" style="background:${rarColor(e.rarity)}">${safe(e.rarity||'Thường')}</span></div>
+      <div class="info">
+        <small class="idx">#${String(i+1).padStart(2,'0')} · ${new Date(e.t).toLocaleDateString('vi-VN')}</small>
+        <h3>${safe(e.name)}</h3>
+        <p class="tax">${safe([e.cat,e.group,e.family,e.species].filter(Boolean).join(' › '))}</p>
+        ${e.fact?`<p class="fact"><b>Kiến thức:</b> ${safe(e.fact)}</p>`:''}
+        ${e.note?`<p class="note"><b>Ghi chú:</b> ${safe(e.note)}</p>`:''}
+      </div>
+    </article>`).join('');
+    return `<section id="cat-${encodeURIComponent(c)}"><h2 style="--c:${catCol(c)}">${ICON[c]||'📌'} ${safe(c)} <small>(${byCat[c].length})</small></h2><div class="entries">${cards}</div></section>`;
+  }).join('');
+  return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bách Khoa Toàn Thư Săn Ảnh · ${safe(label)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2d2a4a;background:#fdf3f8 radial-gradient(#e9cfe0 1.5px,transparent 2px) 0 0/24px 24px;padding:24px 16px 60px}
+.wrap{max-width:960px;margin:0 auto}
+.cover{background:#fff;border:3px solid #2d2a4a;border-radius:28px;box-shadow:0 6px 0 #2d2a4a;padding:32px 24px;text-align:center;margin-bottom:28px}
+.cover .eyebrow{display:inline-block;background:#ffe59a;border:2px solid #2d2a4a;border-radius:999px;padding:4px 14px;font-weight:900;font-size:13px;letter-spacing:.5px}
+.cover h1{font-size:clamp(28px,5vw,44px);margin:14px 0 8px;line-height:1.15}
+.cover p{color:#6e6890;margin:0 0 18px;font-weight:700}
+.stats{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:18px}
+.stats span{background:#e9e4ff;border:2.5px solid #2d2a4a;border-radius:16px;padding:8px 16px;font-weight:900}
+.btn{font:inherit;font-weight:900;color:#2d2a4a;background:#a9e6c3;border:2.5px solid #2d2a4a;border-radius:999px;padding:10px 18px;box-shadow:0 3px 0 #2d2a4a;cursor:pointer}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:18px 0 28px}
+.toc-item{display:flex;justify-content:space-between;align-items:center;text-decoration:none;color:#2d2a4a;background:var(--c);border:2.5px solid #2d2a4a;border-radius:18px;padding:10px 14px;box-shadow:0 3px 0 #2d2a4a;font-weight:900}
+section{margin-bottom:32px}
+section h2{display:inline-flex;align-items:center;gap:8px;background:var(--c);border:2.5px solid #2d2a4a;border-radius:18px;padding:8px 18px;box-shadow:0 3px 0 #2d2a4a;margin:0 0 16px}
+section h2 small{opacity:.7;font-size:15px}
+.entries{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.entry{background:#fff;border:2.5px solid #2d2a4a;border-radius:22px;box-shadow:0 4px 0 #2d2a4a;overflow:hidden;display:flex;flex-direction:column;break-inside:avoid}
+.photo{position:relative;aspect-ratio:1;background:#f5f2fa;border-bottom:2.5px solid #2d2a4a}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;top:10px;right:10px;border:2px solid #2d2a4a;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:900}
+.info{padding:14px}
+.idx{display:block;color:#6e6890;font-weight:700;font-size:12px}
+.info h3{margin:4px 0 6px;font-size:20px}
+.tax{margin:0 0 8px;font-size:13px;font-weight:700;color:#5a547a}
+.fact,.note{margin:6px 0 0;font-size:14px;line-height:1.45;background:#f8f6fc;border-radius:12px;padding:8px 10px}
+footer{text-align:center;color:#6e6890;font-size:13px;margin-top:32px;font-weight:700}
+@media print{body{background:#fff;padding:0}.btn{display:none}.cover,.entry,.toc-item,section h2{box-shadow:none}.entry{page-break-inside:avoid}}
+</style></head><body><div class="wrap">
+<header class="cover">
+  <span class="eyebrow">📚 BÁCH KHOA TOÀN THƯ SĂN ẢNH</span>
+  <h1>Bộ Sưu Tập Khám Phá · ${safe(label)}</h1>
+  <p>Xuất bản ngày ${nowStr}</p>
+  <div class="stats">
+    <span>📸 ${items.length} ảnh</span>
+    <span>🗂️ ${cats.length} lĩnh vực</span>
+    <span>💎 ${items.filter(e=>e.rarity&&e.rarity!=='Thường').length} hiếm</span>
+  </div>
+  <button class="btn" onclick="window.print()">🖨️ In / Lưu thành PDF</button>
+</header>
+<nav class="toc">${toc}</nav>
+${sections}
+<footer>Tạo từ ứng dụng Săn Ảnh · ${items.length} khám phá (${safe(label)})</footer>
+</div></body></html>`;
+}
+document.addEventListener('click',ev=>{
+  const btn=ev.target.closest('#orig');
+  if(!btn)return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  const{label,items}=getInRange();
+  if(!items.length)return say('Khoảng "'+label+'" chưa có ảnh nào.');
+  dlg.innerHTML=`<button data-sv="x">✕</button>
+    <h3>💾 Lưu ảnh (${esc(label)})</h3>
+    <p class="sub">Tìm thấy <b>${items.length} ảnh</b>. Chọn kiểu bạn muốn tải về:</p>
+    <div style="display:grid;gap:8px">
+      <button data-sv="raw" style="text-align:left">🖼️ 1. Lưu tất cả ảnh gốc (${items.length} file .jpg)</button>
+      <button data-sv="card" style="text-align:left;background:#ffe59a">🃏 2. Lưu tất cả dạng thẻ bài (${items.length} file .png)</button>
+      <button data-sv="book" style="text-align:left;background:#a9e6c3">📚 3. Lưu Bách khoa toàn thư (1 file .html)</button>
+    </div>`;
+  dlg.onclick=async e2=>{
+    const sv=e2.target.closest('[data-sv]')?.dataset?.sv;
+    if(!sv)return;
+    if(sv==='x')return dlg.close();
+    dlg.close();
+    if(sv==='raw'){
+      say('Đang tải '+items.length+' ảnh gốc...',[]);
+      for(const e of items){try{await give(await(await fetch(e.img)).blob(),'anh_'+e.id+'.jpg');await new Promise(r=>setTimeout(r,350))}catch{}}
+      say('Đã gửi '+items.length+' ảnh gốc.');
+    }
+    if(sv==='card'){
+      say('Đang tạo và tải '+items.length+' thẻ bài...',[]);
+      for(const e of items){try{const blob=await makeCardBlob(e);if(blob)await give(blob,'the_'+e.id+'.png');await new Promise(r=>setTimeout(r,350))}catch{}}
+      say('Đã gửi '+items.length+' thẻ bài.');
+    }
+    if(sv==='book'){
+      const html=buildEncyclopedia(items,label);
+      await give(new Blob([html],{type:'text/html;charset=utf-8'}),'bach_khoa_san_anh.html');
+      say('Đã tải cuốn Bách khoa toàn thư ('+items.length+' ảnh). Mở file HTML để xem hoặc bấm In / Lưu PDF.');
+    }
+  };
+  if(!dlg.open)dlg.showModal();
+},true);
 })();
 </script>
 </body></html>
