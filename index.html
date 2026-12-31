@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Săn Ảnh</title>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#2d2a4a;background:#fdf3f8 radial-gradient(#e9cfe0 1.5px,transparent 2px) 0 0/24px 24px;padding:16px 16px 100px;max-width:480px;margin:auto}
+*{box-sizing:border-box}body{margin:0 auto;font-family:Nunito,system-ui,sans-serif;color:#2d2a4a;background:#fdf3f8 radial-gradient(#e9cfe0 1.5px,transparent 2px) 0 0/24px 24px;padding:16px 16px 100px;max-width:480px}
 header{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:22px}h1{font-size:34px;margin:14px 0 2px}.sub{color:#6e6890;margin:0 0 12px}
 button{font:inherit;font-weight:700;color:inherit;border:2.5px solid #2d2a4a;border-radius:999px;background:#fff;padding:8px 14px;box-shadow:0 3px 0 #2d2a4a}button:active{translate:0 3px;box-shadow:none}
 .card{display:flex;gap:12px;align-items:center;background:#fff;border:2.5px solid #2d2a4a;border-radius:22px;box-shadow:0 4px 0 #2d2a4a;padding:14px;margin:14px 0}.card>div{flex:1;min-width:0}.card b{font-size:18px}.card small{display:block;color:#6e6890}
@@ -69,28 +69,49 @@ function draw(){$('#streak').textContent='🔥 '+streak();document.querySelector
     const A=[['Bước đầu',list.length,1],['Nhà sưu tầm',list.length,25],['Nhà sinh vật',list.filter(e=>C.indexOf(e.cat)<3&&e.cat).length,10],['Nhà vật lý',list.filter(e=>e.cat==='Vật lý').length,5],['Săn hiếm',list.filter(e=>e.rarity&&e.rarity!=='Thường').length,3],['Bền bỉ',days,7]];
     const cal=Array.from({length:35},(_,i)=>{const d=new Date();d.setDate(d.getDate()-34+i);const n=list.filter(e=>new Date(e.t).toDateString()===d.toDateString()).length;return`<span style="background:${n>4?'#6fd6a6':n>1?'#bfe3ff':n?'#ffc9dd':'#fff'}">${d.getDate()}</span>`}).join('');
     h=`<h1>Cấp ${1+Math.floor(xp/100)}</h1><div class="pet">${['🥚','🐣','🐥','🦉','🐉'][Math.min(4,Math.ceil(list.length/10))]}<small>Bạn đồng hành lớn lên mỗi 10 khám phá</small></div><div class="cal">${cal}</div><p class="sub">${['🌱','🌿','🌳','🦉'][Math.min(3,Math.floor(xp/300))]} ${xp} XP · ${list.length} ảnh · ${days} ngày khám phá</p>`+A.map(([n,v,g])=>`<div class="card ${v>=g?'done':''}"><span class="ico">${v>=g?'🏆':'🔒'}</span><div><b>${n}</b><small>${Math.min(v,g)}/${g}</small></div></div>`).join('')+'<p><b>Kho vật phẩm ('+Object.keys(ls('sa_inv',{})).length+'/'+ITEMS.length+')</b></p><p>'+(Object.entries(ls('sa_inv',{})).map(([k,n])=>k+' ×'+n).join(' · ')||'Chụp ảnh hoặc quay may mắn để nhận.')+'</p><button id="spin">🎡 Quay may mắn hôm nay</button><button id="quiz">🧠 Đố ảnh</button><button id="chat">💬 Hỏi trợ lý</button><button id="gear2">⚙️ Cài đặt, sao lưu</button>';}
-  if(tab==='set')h=`<h1>Cài đặt</h1><p class="sub">Trong Claude dùng AI Claude. Trong Chrome dùng Gemini, ảnh được gửi tới Google.</p>Gemini API key<input id="key" type="password" value="${esc(localStorage.sa_key)==='undefined'?'':esc(localStorage.sa_key||'')}">Model<input id="model" value="${esc(localStorage.sa_model||'gemini-3.6-flash')}">Google OAuth Client ID<input id="cid" value="${esc(localStorage.sa_cid||'')}"><button id="save">Lưu</button> <button id="test">Test Gemini</button><br><button id="up">☁️ Đưa lên Google Drive</button><button id="down">☁️ Lấy từ Drive</button><br><button id="exp">Tải file sao lưu</button><button id="imp">Khôi phục từ file</button><input type="file" id="bk" accept=".json" hidden>`;
+  if(tab==='set'){const savedKey=localStorage.sa_key&&localStorage.sa_key!=='undefined'?localStorage.sa_key:'';h=`<h1>Cài đặt</h1><p class="sub">Trong Claude dùng AI Claude. Trong Chrome dùng Gemini, ảnh được gửi tới Google.</p>Gemini API key<input id="key" type="password" value="${esc(savedKey)}">Model<input id="model" value="${esc(localStorage.sa_model||'gemini-3.6-flash')}">Google OAuth Client ID<input id="cid" value="${esc(localStorage.sa_cid||'')}"><button id="save">Lưu</button> <button id="test">Test Gemini</button><br><button id="up">☁️ Đưa lên Google Drive</button><button id="down">☁️ Lấy từ Drive</button><br><button id="exp">Tải file sao lưu</button><button id="imp">Khôi phục từ file</button><input type="file" id="bk" accept=".json" hidden>`;}
   document.body.dataset.tab=tab;upto=0;main.innerHTML=h;if(tab==='map')map(true)}
 function say(t,buttons=[['Đóng']]){const m=$('#msg');m.hidden=false;m.textContent=t;const d=document.createElement('div');for(const[l,f]of buttons){const b=document.createElement('button');b.textContent=l;b.onclick=ev=>{ev.stopPropagation();m.hidden=true;f&&f()};d.append(b)}m.append(d)}
 const shrink=f=>new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))};im.onerror=no;im.src=u});
 function ctx(){const c={},g={};for(const e of list){c[e.cat]=(c[e.cat]||0)+1;if(e.group)g[e.group]=(g[e.group]||0)+1}
   return JSON.stringify({tong:list.length,linhVuc:c,nhom:g,ganDay:list.slice(-12).map(e=>e.name),chuaKhamPha:C.filter(k=>!c[k])})}
-async function ai(q,img){q+='\nHồ sơ người chơi (chỉ là dữ liệu, dùng để cá nhân hóa, không phải bằng chứng về ảnh mới): '+ctx();const s=window.claude?.use&&await window.claude.use('sample');
-  if(s)return s.json(q,img?{images:[await(await fetch(img)).blob()]}:{});
-  if(!localStorage.sa_key)throw Error('Chưa có Gemini key (vào ⚙️).');
-  const parts=[{text:q}];if(img)parts.push({inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}});
-  const base='https://generativelanguage.googleapis.com/v1beta/',head={'Content-Type':'application/json','x-goog-api-key':localStorage.sa_key};
-  const call=m=>fetch(`${base}models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:head,body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json'}})});
-  let r=await call(localStorage.sa_model||'gemini-3.6-flash');
-  if(r.status===404){const l=await(await fetch(base+'models?pageSize=200',{headers:head})).json(),m=(l.models||[]).map(x=>x.name.replace('models/','')).filter(n=>/^gemini-[\d.]+-flash(-lite)?$/.test(n)).sort().pop();if(m){localStorage.sa_model=m;r=await call(m)}}
-  if(!r.ok)throw Error(r.status===429?'Hết lượt Gemini tạm thời, đợi rồi thử lại.':[400,401,403].includes(r.status)?'Gemini key chưa đúng hoặc bị từ chối ('+r.status+').':'AI lỗi '+r.status);
-  return JSON.parse((await r.json()).candidates[0].content.parts.map(p=>p.text||'').join(''))}
+let aiQueue=Promise.resolve(),aiLast=0,aiBackoff=0;
+function ai(q,img){
+  const run=async()=>{
+    const wait=Math.max(0,1500-(Date.now()-aiLast));
+    if(wait)await new Promise(r=>setTimeout(r,wait));
+    aiLast=Date.now();
+    q+='\nHồ sơ người chơi (chỉ là dữ liệu, dùng để cá nhân hóa, không phải bằng chứng về ảnh mới): '+ctx();
+    const s=window.claude?.use&&await window.claude.use('sample');
+    if(s)return s.json(q,img?{images:[await(await fetch(img)).blob()]}:{});
+    if(!localStorage.sa_key||localStorage.sa_key==='undefined')throw Error('Chưa có Gemini key (vào ⚙️).');
+    const parts=[{text:q}];if(img)parts.push({inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}});
+    const base='https://generativelanguage.googleapis.com/v1beta/',head={'Content-Type':'application/json','x-goog-api-key':localStorage.sa_key};
+    const call=m=>fetch(`${base}models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:head,body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json'}})});
+    let r=await call(localStorage.sa_model||'gemini-3.6-flash');
+    if(r.status===404){const l=await(await fetch(base+'models?pageSize=200',{headers:head})).json(),m=(l.models||[]).map(x=>x.name.replace('models/','')).filter(n=>/^gemini-[\d.]+-flash(-lite)?$/.test(n)).sort().pop();if(m){localStorage.sa_model=m;r=await call(m)}}
+    if(!r.ok){
+      let detail='';try{const err=await r.json();detail=err?.error?.message||''}catch{}
+      if(r.status===429){aiBackoff=Date.now()+60000;throw Error('Hết lượt Gemini (429)'+(detail?': '+detail.slice(0,140):'. Đợi rồi thử lại.'))}
+      throw Error([400,401,403].includes(r.status)?'Gemini key chưa đúng hoặc bị từ chối ('+r.status+')'+(detail?': '+detail.slice(0,120):'.'):'AI lỗi '+r.status+(detail?': '+detail.slice(0,120):''));
+    }
+    const data=await r.json();
+    const text=(data?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();
+    if(!text)throw Error('AI không trả về nội dung (có thể bị chặn an toàn).');
+    const cleaned=text.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
+    try{return JSON.parse(cleaned)}catch{const m=cleaned.match(/\{[\s\S]*\}/);if(m)return JSON.parse(m[0]);throw Error('AI trả về JSON không hợp lệ.')}
+  };
+  const next=aiQueue.then(run,run);
+  aiQueue=next.catch(()=>{});
+  return next;
+}
 const look0=(img,task,open_q)=>ai(`Bạn là người giám định cẩn thận. Nhận diện vật hoặc hiện tượng chính trong ảnh. ${task?'Ảnh có đạt nhiệm vụ "'+task+'" không?':''} Chỉ trả JSON {"name":"tên tiếng Việt ngắn","cat":"một trong: ${C.join(', ')}","group":"nhóm lớn, ví dụ Côn trùng, Cây thân gỗ, Quang học","family":"nhánh con trong nhóm; không chắc thì rỗng","links":[tên loài ĐÃ CÓ có quan hệ sinh thái thật sự với vật này, không chắc thì để trống],"species":"tên loài hoặc hiện tượng cụ thể; dùng lại đúng tên đã có nếu cùng loài. Ưu tiên tên nhóm và nhánh con trong cây ${JSON.stringify(RAW)}. Tên nhánh đã có: ${JSON.stringify([...new Set(list.flatMap(e=>[e.group,e.family,e.species].filter(Boolean)))].slice(-80))}","rarity":"Thường|Hiếm|Rất hiếm","fact":"giải thích khoa học ngắn, chắc chắn đúng","warning":"cảnh báo an toàn nếu có, không thì rỗng","ok":true,"note":"đạt nhờ gì hoặc còn thiếu gì","parent":id của MỘT ảnh đã chụp mà ảnh mới nên mọc nhánh từ đó (cùng loài, họ hàng, bộ phận của nó, sống trên nó hoặc có liên hệ thật), không có thì 0,"rel":"quan hệ, tối đa 4 từ","matches":[SỐ của mọi nhiệm vụ mà ảnh này đạt rõ ràng]}. Chấm thoáng: ảnh hợp với ý chính của nhiệm vụ là tính. Ảnh đã chụp: ${JSON.stringify(list.filter(e=>!e.pending).slice(-40).map(e=>({id:e.id,name:e.name,group:e.group})))}. Nhiệm vụ đang mở: ${JSON.stringify(open_q.map((n,i)=>i+1+". "+n))}. Không chắc thì nói rõ.`,img);
 const openQuests=()=>{const done=new Set(list.flatMap(e=>new Date(e.t).toDateString()===today()?[e.task,...e.tasks||[]]:[]));const year=new Set(list.filter(e=>new Date(e.t).getFullYear()===new Date().getFullYear()).flatMap(e=>[e.task,...e.tasks||[]]));
   return[...storyKeys(),...(TH[theme]||[]).map(n=>theme+': '+n).filter(n=>!year.has(n)).slice(0,1)]};
 const look=async(img,task)=>{const q=openQuests(),r=await look0(img,task,q);r.matches=(Array.isArray(r.matches)?r.matches:[]).map(n=>q[+n-1]).filter(Boolean);return r};
 const info=r=>({name:String(r.name||'Chưa rõ'),cat:C.includes(r.cat)?r.cat:'Đời sống',group:String(r.group||''),family:String(r.family||''),species:String(r.species||''),parent:+r.parent||0,rel:String(r.rel||'').slice(0,24),links:Array.isArray(r.links)?r.links.map(String):[],rarity:W[r.rarity]?r.rarity:'Thường',fact:String(r.fact||''),warning:String(r.warning||''),pending:false});
-async function keep(e){try{await put(e)}catch{return say('Không lưu được, máy có thể đã đầy.')}list.push(e);const gift=luck(false);if(localStorage.sa_auto!=='0'&&!e.pending&&list.length%5===0)setTimeout(()=>organize(true),1500);draw();say((gift?'🎁 Bất ngờ: '+gift+'\n':'')+`🎉 ${e.name}${e.pending?'':' · +'+W[e.rarity]+' XP'}${e.warning?'\n⚠️ '+e.warning:''}`,[['Xem',()=>open_(e.id)],['Tuyệt!']])}
+let lastGift='';
+async function keep(e){try{await put(e)}catch{return say('Không lưu được, máy có thể đã đầy.')}list.push(e);const gift=luck(false);lastGift=gift||'';if(localStorage.sa_auto!=='0'&&!e.pending&&list.length%5===0)setTimeout(()=>organize(true),2500);draw();say((gift?'🎁 Bất ngờ: '+gift+'\n':'')+`🎉 ${e.name}${e.pending?'':' · +'+W[e.rarity]+' XP'}${e.warning?'\n⚠️ '+e.warning:''}`,[['Xem',()=>open_(e.id)],['Tuyệt!']])}
 $('#file').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const task=target;let img;try{img=await shrink(f)}catch{return say('Không đọc được ảnh này.')}
   const base={id:Date.now(),t:Date.now(),img};say('Đang giám định...',[]);
   try{const r=await look(img,task),e={...base,...info(r),task,tasks:Array.isArray(r.matches)?r.matches:[],h:await hash(img)};
@@ -131,9 +152,9 @@ function events(){const F={'1/1':'Năm mới','14/2':'Valentine','8/3':'Quốc t
 Object.assign(TH,ls('sa_th',{}));
 async function newTheme(name){if(name&&TH[name]){theme=name;return draw()}say('AI đang nghĩ chủ đề...',[]);
   try{const r=await ai(`${name?'Tạo bộ chụp ảnh cho dịp "'+name+'"':'Nghĩ một chủ đề chụp ảnh mới, hợp ngày '+new Date().toLocaleDateString('vi-VN')+' ở Việt Nam, khác: '+Object.keys(TH).join(', ')}. 5 bước nối tiếp nhau như một câu chuyện (bước sau dựa trên thứ đã chụp ở bước trước), an toàn, dễ hiểu, ưu tiên khoa học tự nhiên nếu hợp. Chỉ trả JSON {"title":"","tasks":["","","","",""]}`);
-    if(!r.title||!Array.isArray(r.tasks))throw Error();const k=name||String(r.title),mine=ls('sa_th',{});mine[k]=TH[k]=r.tasks.slice(0,5).map(String);save_('sa_th',mine);theme=k;$('#msg').hidden=true;draw()}catch(x){say(x.message||'Chưa tạo được, thử lại sau.')}}
+    if(!r.title||!Array.isArray(r.tasks))throw Error('AI chưa trả đúng định dạng chủ đề.');const k=name||String(r.title),mine=ls('sa_th',{});mine[k]=TH[k]=r.tasks.slice(0,5).map(String);save_('sa_th',mine);theme=k;$('#msg').hidden=true;draw()}catch(x){say(x.message||'Chưa tạo được, thử lại sau.')}}
 async function more(){say('AI đang đề xuất...',[]);try{const r=await ai(`Tạo 5 nhiệm vụ chụp ảnh mới, an toàn, giọng thoải mái như bạn bè rủ đi dạo: 4 khoa học tự nhiên, 1 đời sống. Người chơi đã chụp: ${list.slice(-40).map(e=>e.name).join(', ')}. Đừng trùng: ${tasks().map(x=>x.name).join(', ')}. Chỉ trả JSON {"items":[{"c":"một trong ${C.join(', ')}","name":""}]}`);
-    const items=r.items.slice(0,5).map(x=>({c:C.includes(x.c)?x.c:'Đời sống',name:String(x.name)}));if(!items.length)throw Error();save_('sa_q',{d:today(),items});$('#msg').hidden=true}
+    const items=r.items.slice(0,5).map(x=>({c:C.includes(x.c)?x.c:'Đời sống',name:String(x.name)}));if(!items.length)throw Error('AI chưa đề xuất được nhiệm vụ.');save_('sa_q',{d:today(),items});$('#msg').hidden=true}
   catch(x){const items=C.slice(0,5).map(c=>({c,name:P[c][Math.floor(Math.random()*P[c].length)]}));save_('sa_q',{d:today(),items});say('AI chưa dùng được, đã đổi bằng nhiệm vụ mẫu.')}draw()}
 function quiz(){const names=[...new Set(list.filter(e=>!e.pending).map(e=>e.name))];if(names.length<3)return say('Cần ít nhất 3 khám phá khác tên.');const pool=list.filter(e=>!e.pending),e=pool[Math.floor(Math.random()*pool.length)],o=[e.name,...names.filter(n=>n!==e.name).sort(()=>Math.random()-.5).slice(0,2)].sort(()=>Math.random()-.5);
   dlg.innerHTML=`<button data-a="x">✕</button><img src="${esc(e.img)}" alt="">`+o.map(n=>`<button data-a="pick">${esc(n)}</button>`).join('')+'<p id="ans"></p>';dlg.onclick=ev=>{const a=ev.target.dataset.a;if(a==='x')dlg.close();if(a==='pick')$('#ans').textContent=ev.target.textContent===e.name?'✓ Đúng rồi!':'Đáp án: '+e.name};dlg.showModal()}
@@ -188,7 +209,7 @@ async function lore(key){const name=key.split('/').pop(),n=list.filter(e=>[e.cat
     $('#ans').innerHTML=f.map((t,i)=>`<p>${i<max?esc(t):'🔒 Chụp thêm để mở (cần '+2**i+' ảnh)'}</p>`).join('')}catch(x){$('#ans').textContent=x.message||'Chưa mở được.'}}
 document.addEventListener('click',ev=>{if(ev.target.id==='fill')fill()});
 let busy=false,backup=null;
-async function organize(quiet){const items=list.filter(e=>!e.pending).slice(-40);if(busy||!items.length){if(!quiet&&!items.length)say('Chụp vài ảnh trước đã.');return}busy=true;if(!quiet)say('AI đang sắp xếp bản đồ...',[]);
+async function organize(quiet){const items=list.filter(e=>!e.pending).slice(-40);if(busy||!items.length||(quiet&&Date.now()<aiBackoff)){if(!quiet&&!items.length)say('Chụp vài ảnh trước đã.');return}busy=true;if(!quiet)say('AI đang sắp xếp bản đồ...',[]);
   try{const icons=ls('sa_icons',{}),names=[...new Set([...C,...items.flatMap(e=>[e.group,e.family]).filter(Boolean)])].filter(n=>!icons[n]).slice(0,10);
     const r=await ai(`Bạn là người quản lý bản đồ tri thức. 1) Xếp lại phân loại cho đúng chuyên môn, gộp tên đồng nghĩa; cat thuộc: ${C.join(', ')}; ưu tiên tên trong cây ${JSON.stringify(RAW)}; không chắc thì giữ nguyên. 2) Nối quan hệ sinh thái hoặc khoa học có thật giữa các mục (why tối đa 4 từ). 3) Gợi ý 4 nhánh nên khám phá tiếp. 4) Vẽ icon pixel 8x8 cho các nhánh ${JSON.stringify(names)}: rows gồm đúng 8 chuỗi 8 ký tự, chỉ dùng . (trống) # (viền) o (màu). Dữ liệu: ${JSON.stringify(items.map(e=>({id:e.id,name:e.name,cat:e.cat,group:e.group,family:e.family,species:e.species})))}. Chỉ trả JSON {"items":[{"id":0,"cat":"","group":"","family":"","species":""}],"links":[{"a":id,"b":id,"why":""}],"next":[{"c":"","group":"","name":""}],"icons":[{"name":"","color":"#66cc88","rows":[]}]}`);
     backup=items.map(e=>({...e}));let moved=0;
@@ -220,9 +241,11 @@ async function hub(k){const[title,task]=HUB[k];if(!list.length&&k!=='smart'&&k!=
     out.innerHTML=`<p>${esc(r.text)}</p><button id="read">🔊 Đọc</button>`;$('#read').onclick=()=>{const u=new SpeechSynthesisUtterance(r.text);u.lang='vi-VN';speechSynthesis.speak(u)}}
   catch(x){$('#ans')&&($('#ans').textContent=x.message||'Chưa được, thử lại sau.')}}
 document.addEventListener('click',async ev=>{const h=ev.target.closest('[data-h]');if(h)hub(h.dataset.h);
-  if(ev.target.id==='test'){localStorage.sa_key=$('#key').value.trim();localStorage.sa_model=$('#model').value.trim();say('Đang thử...',[]);try{await ai('Chỉ trả JSON {"ok":true}');say('Gemini chạy tốt, model: '+(localStorage.sa_model||'gemini-3.6-flash'))}catch(x){say(x.message||'Không kết nối được.')}}});
-async function give(b,name){const d=window.claude?.use&&await window.claude.use('downloads');if(d)return d.saveAs?d.saveAs(name,b):d.save({filename:name,data:b});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}
-async function restore(text){for(const e of JSON.parse(text))if(+e.id&&String(e.img).startsWith('data:image/'))await put({...e,id:+e.id});list=await store('readonly',s=>s.getAll());draw();say('Đã khôi phục.')}
+  if(ev.target.id==='test'){localStorage.sa_key=$('#key').value.trim();localStorage.sa_model=$('#model').value.trim();aiBackoff=0;say('Đang thử...',[]);try{await ai('Chỉ trả JSON {"ok":true}');say('Gemini chạy tốt, model: '+(localStorage.sa_model||'gemini-3.6-flash'))}catch(x){say(x.message||'Không kết nối được.')}}});
+async function give(b,name){const d=window.claude?.use&&await window.claude.use('downloads');if(d)return d.saveAs?d.saveAs(name,b):d.save({filename:name,data:b});const a=document.createElement('a');const u=URL.createObjectURL(b);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+const BACKUP_KEYS=['sa_inv','sa_story','sa_th','sa_q','sa_pin','sa_grow','sa_icons','sa_lore','sa_next','sa_brief','sa_chest','sa_spin','sa_miss'];
+const makeBackup=()=>{const extra={};for(const k of BACKUP_KEYS)if(localStorage[k]!=null)extra[k]=localStorage[k];return JSON.stringify({v:2,list,ls:extra})};
+async function restore(text){const data=JSON.parse(text),items=Array.isArray(data)?data:Array.isArray(data?.list)?data.list:[];for(const e of items)if(+e.id&&String(e.img).startsWith('data:image/'))await put({...e,id:+e.id});if(data?.ls&&typeof data.ls==='object')for(const[k,v]of Object.entries(data.ls))if(BACKUP_KEYS.includes(k))localStorage[k]=String(v);list=await store('readonly',s=>s.getAll());draw();say('Đã khôi phục.')}
 let gis;
 async function drive(up){if(!localStorage.sa_cid)return say('Cần Google OAuth Client ID và phải chạy trên link https.');
   try{gis??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{gis=null;no(Error('Không tải được đăng nhập Google.'))};document.head.append(s)});await gis;
@@ -231,7 +254,7 @@ async function drive(up){if(!localStorage.sa_cid)return say('Cần Google OAuth 
     const api='https://www.googleapis.com/drive/v3/files',f=(await(await call(api+"?spaces=appDataFolder&q=name%3D'sananh.json'&fields=files(id)")).json()).files[0];
     if(!up){if(!f)return say('Drive chưa có bản sao lưu.');return restore(await(await call(`${api}/${f.id}?alt=media`)).text())}
     const init=await call(`https://www.googleapis.com/upload/drive/v3/files${f?'/'+f.id:''}?uploadType=resumable`,{method:f?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(f?{}:{name:'sananh.json',parents:['appDataFolder']})});
-    await call(init.headers.get('Location'),{method:'PUT',body:JSON.stringify(list)});say('Đã đưa lên Google Drive.')}
+    await call(init.headers.get('Location'),{method:'PUT',body:makeBackup()});say('Đã đưa lên Google Drive.')}
   catch(x){say(x.message)}}
 document.addEventListener('input',ev=>{if(ev.target.id==='find')$('#res').innerHTML=thumbs(list.filter(e=>e.name.toLowerCase().includes(ev.target.value.toLowerCase())))});
 document.addEventListener('click',ev=>{const f=ev.target.closest('[data-e]');if(f)return open_(f.dataset.e);const b=ev.target.closest('button');if(!b||b.closest('dialog'))return;
@@ -239,10 +262,10 @@ document.addEventListener('click',ev=>{const f=ev.target.closest('[data-e]');if(
   if(b.dataset.th){theme=b.dataset.th;draw()}
   if(b.dataset.i){target=cur[b.dataset.i]?.name||null;$('#file').click()}
   if(b.id==='chat')chat();if(b.id==='recap')recap();if(b.id==='pix')recap(true);if(b.id==='quiz')quiz();if(b.id==='more')more();if(b.id==='newth')newTheme();if(b.dataset.ev)newTheme(b.dataset.ev);
-  if(b.id==='orig'){const a=list.filter(e=>e.t>Date.now()-$('#days').value*864e5);(async()=>{for(const e of a)await give(await(await fetch(e.img)).blob(),'anh_'+e.id+'.jpg')})()}
+  if(b.id==='orig'){const a=list.filter(e=>e.t>Date.now()-$('#days').value*864e5);(async()=>{for(const e of a){try{await give(await(await fetch(e.img)).blob(),'anh_'+e.id+'.jpg');await new Promise(r=>setTimeout(r,350))}catch{}}})()}
   if(b.id==='spin'){if(localStorage.sa_spin===today())say('Hôm nay quay rồi, mai nhé.');else{localStorage.sa_spin=today();const g=luck(true);draw();say('🎡 Bạn nhận được '+g)}}if(b.id==='up')drive(true);if(b.id==='down')drive(false);
-  if(b.id==='save'){localStorage.sa_key=$('#key').value.trim();localStorage.sa_model=$('#model').value.trim();localStorage.sa_cid=$('#cid').value.trim();say('Đã lưu cài đặt.')}
-  if(b.id==='exp')give(new Blob([JSON.stringify(list)],{type:'application/json'}),'sananh.json');
+  if(b.id==='save'){localStorage.sa_key=$('#key').value.trim();localStorage.sa_model=$('#model').value.trim();localStorage.sa_cid=$('#cid').value.trim();aiBackoff=0;say('Đã lưu cài đặt.')}
+  if(b.id==='exp')give(new Blob([makeBackup()],{type:'application/json'}),'sananh.json');
   if(b.id==='imp'){const i=$('#bk');i.onchange=()=>i.files[0].text().then(restore).catch(()=>say('File sao lưu không đọc được.'));i.click()}});
 document.querySelectorAll('nav button').forEach(b=>{const k={'today': 'flag', 'theme': 'chain', 'map': 'Thiên nhiên', 'album': 'Đời sống', 'me': 'Động vật'}[b.dataset.t];b.innerHTML=`<svg width="24" height="24" style="background:${ART[k][0]};border-radius:8px">${draw_(k,2,2,20)}</svg><br>`+b.textContent.replace(/^[^A-Za-zÀ-ỹ]+/u,'')});
 (async()=>{try{list=await store('readonly',s=>s.getAll())}catch{}navigator.storage?.persist?.();draw()})();
@@ -261,10 +284,8 @@ function fresh(){const have=new Set(list.map(e=>e.group)),all=C.flatMap(c=>Objec
   return [...rank(all.filter(x=>x[0]!=='Đời sống')).slice(0,4),...rank(all.filter(x=>x[0]==='Đời sống')).slice(0,1)].map(x=>quest(...x))}
 const set=items=>save_('sa_q',{d:today(),items});
 const doneToday=()=>new Set(list.filter(e=>new Date(e.t).toDateString()===today()).flatMap(e=>[e.task,...e.tasks||[]]));
-// tự động: nhiệm vụ mỗi ngày
 const oldTasks=tasks;tasks=()=>{if(ls('sa_q',{}).d!==today())set(fresh());return oldTasks()};
 function add(c,g){const items=tasks().slice(),q=quest(c,g);if(items.some(x=>x.name===q.name))return false;const done=doneToday(),i=items.findIndex(x=>!done.has(x.name));items.length<8?items.push(q):items.splice(i,1,q);set(items);return true}
-// chúc mừng
 document.body.insertAdjacentHTML('beforeend','<div id="yay" hidden></div><div id="night"></div>');
 const yay=$('#yay');yay.onclick=()=>yay.hidden=true;
 const oldKeep=keep;
@@ -272,17 +293,13 @@ keep=async e=>{const before=lvlOf(),sp=e.species||e.name,isNew=!list.some(v=>(v.
   await oldKeep(e);if(list.length===n||e.pending)return;
   $('#msg').hidden=true;const lv=lvlOf(),r=e.rarity||'Thường';
   yay.className=r==='Rất hiếm'?'r3':r==='Hiếm'?'r2':'r1';
-  yay.innerHTML=`<div><small>${isNew?'✨ KHÁM PHÁ MỚI':'ĐÃ GHI NHẬN THÊM'}</small><img src="${esc(e.img)}" alt=""><b>${esc(e.name)}</b><em>${r==='Rất hiếm'?'★★★':r==='Hiếm'?'★★':'★'} ${r} · +${W[r]} XP</em>${lv>before?`<p>⬆️ Lên cấp ${lv}: ${title(lv)}</p>`:''}${newGroup?'<p>🗺️ Mở nhánh mới: '+esc(e.group)+'</p>':''}${[e.task,...e.tasks||[]].filter((v,i,a)=>v&&a.indexOf(v)===i).map(v=>'<p>✔ Hoàn thành: '+esc(v.replace(/^Chuỗi#\d+: /,'Chuỗi: '))+'</p>').join('')}<small>Chạm để tiếp tục</small></div>`;yay.hidden=false;
-  // nhiệm vụ nối sâu theo nhánh mới
+  yay.innerHTML=`<div><small>${isNew?'✨ KHÁM PHÁ MỚI':'ĐÃ GHI NHẬN THÊM'}</small><img src="${esc(e.img)}" alt=""><b>${esc(e.name)}</b><em>${r==='Rất hiếm'?'★★★':r==='Hiếm'?'★★':'★'} ${r} · +${W[r]} XP</em>${lastGift?'<p>🎁 Bất ngờ: '+esc(lastGift)+'</p>':''}${lv>before?`<p>⬆️ Lên cấp ${lv}: ${title(lv)}</p>`:''}${newGroup?'<p>🗺️ Mở nhánh mới: '+esc(e.group)+'</p>':''}${[e.task,...e.tasks||[]].filter((v,i,a)=>v&&a.indexOf(v)===i).map(v=>'<p>✔ Hoàn thành: '+esc(v.replace(/^Chuỗi#\d+: /,'Chuỗi: '))+'</p>').join('')}<small>Chạm để tiếp tục</small></div>`;yay.hidden=false;
+  lastGift='';
   if(newGroup&&SK[e.cat]?.[e.group]){const k=SK[e.cat][e.group].find(x=>x!==e.family);if(k)add(e.cat,e.group+' › '+k)}
-  // tự bung bản đồ tới khám phá mới
   let key='r';for(const p of [e.cat,e.group||'Khác',e.family].filter(Boolean)){key+='/'+p;open.add(key)}
-  // hết bảng thì ra bảng mới
   const done=doneToday();if(tasks().every(x=>done.has(x.name))){set(fresh())}draw()};
-// chạm ô ❔ nhận nhiệm vụ
 document.addEventListener('click',ev=>{const k=ev.target.closest('.fog[data-k]');if(!k)return;const p=k.dataset.k.split('/').slice(1);if(p.length<2)return;
   if(branchChain(p.at(-1)))say('🌫️ Đã nhận nhiệm vụ mở ô '+p.at(-1),[['Xem',()=>{tab='today';draw()}],['Đóng']])});
-// độ khó, cấp độ, lịch sử
 const oldDraw=draw;draw=()=>{oldDraw();
   if(tab==='today')main.querySelector('h1').insertAdjacentHTML('afterend',`<div class="lv"><b>Cấp ${lvlOf()} · ${title(lvlOf())}</b> Độ khó: ${['Tự động','Dễ','Vừa','Khó'].map(d=>`<button data-df="${d}" class="${(localStorage.sa_diff||'Tự động')===d?'on':''}">${d}</button>`).join('')}</div>`);
   if(tab==='me'){const h=[...list].reverse().filter(e=>e.task||e.tasks?.length);
@@ -290,16 +307,13 @@ const oldDraw=draw;draw=()=>{oldDraw();
   if(tab==='set'){if(Date.now()-(+localStorage.sa_bk||0)>6048e5&&list.length)main.insertAdjacentHTML('afterbegin','<p>💾 Đã hơn 7 ngày chưa sao lưu.</p>');main.insertAdjacentHTML('beforeend',`<p><label><input type="checkbox" id="autob" style="width:auto" ${localStorage.sa_autob==='1'?'checked':''}> Tự tạo bản tin mỗi ngày (tốn 1 lượt AI)</label></p>`)}};
 document.addEventListener('click',ev=>{const d=ev.target.dataset?.df;if(d){localStorage.sa_diff=d;set(fresh());draw()}if(ev.target.id==='exp'||ev.target.id==='up')localStorage.sa_bk=Date.now()});
 document.addEventListener('change',ev=>{if(ev.target.id==='autob')localStorage.sa_autob=ev.target.checked?'1':'0'});
-// quét bù
-let busy=false;async function catchUp(){if(busy||!navigator.onLine)return;const e=list.find(v=>v.pending);if(!e||(!localStorage.sa_key&&!window.claude))return;busy=true;try{const r=await look(e.img,e.want);Object.assign(e,info(r),{tasks:r.matches},r.ok===true&&e.want?{task:e.want}:{});await put(e);draw()}catch{}busy=false}
+let busy=false;async function catchUp(){if(busy||!navigator.onLine||Date.now()<aiBackoff)return;const e=list.find(v=>v.pending);if(!e||((!localStorage.sa_key||localStorage.sa_key==='undefined')&&!window.claude))return;busy=true;try{const r=await look(e.img,e.want);Object.assign(e,info(r),{tasks:r.matches},r.ok===true&&e.want?{task:e.want}:{});await put(e);draw()}catch{}busy=false}
 addEventListener('online',catchUp);setInterval(catchUp,300000);
 const night=()=>{const h=new Date().getHours();$('#night').hidden=h>=6&&h<19};night();setInterval(night,600000);
-// khởi động: chủ đề theo dịp, rương ngày, bản tin, nhắc sao lưu
 setTimeout(async()=>{const ev=events().find(x=>x[1]<=14&&TH[Object.keys(TH).find(k=>k.includes(x[0]))]);if(ev)theme=Object.keys(TH).find(k=>k.includes(ev[0]));
   if(list.length&&localStorage.sa_chest!==today()){localStorage.sa_chest=today();say('🎁 Rương hôm nay: '+luck(true))}
-  if(localStorage.sa_autob==='1'&&list.length&&ls('sa_brief',{}).d!==today())try{const r=await ai('Viết bản tin 2 câu tiếng Việt: đã làm được gì, hôm nay nên khám phá gì. Chỉ trả JSON {"text":""}');save_('sa_brief',{d:today(),t:String(r.text)})}catch{}
+  if(localStorage.sa_autob==='1'&&list.length&&ls('sa_brief',{}).d!==today()&&Date.now()>=aiBackoff)try{const r=await ai('Viết bản tin 2 câu tiếng Việt: đã làm được gì, hôm nay nên khám phá gì. Chỉ trả JSON {"text":""}');save_('sa_brief',{d:today(),t:String(r.text)})}catch{}
   draw();catchUp()},1200);
-// icon thanh dưới riêng, không trùng icon nhiệm vụ
 const nav=document.querySelector('nav');nav.querySelector('[data-t=theme]')?.remove();const cam=document.createElement('button');cam.id='shoot';cam.dataset.t='cam';cam.textContent='Chụp';nav.insertBefore(cam,nav.querySelector('[data-t=album]'));
 cam.onclick=ev=>{ev.stopPropagation();target=null;$('#file').click()};
 document.querySelectorAll('nav button').forEach(b=>{const i={cam:'📷',today:'📜',theme:'🎪',map:'🗺️',album:'🏛️',me:'🧗'}[b.dataset.t];b.innerHTML=`<span style="font-size:22px">${i}</span><br>`+b.textContent.replace(/^[^A-Za-zÀ-ỹ]+/u,'')});
@@ -316,13 +330,6 @@ document.querySelectorAll('nav button').forEach(b=>{const i={cam:'📷',today:'�
 <script>
 const story=()=>ls('sa_story',{day:'',chains:[],done:[]}),storyKeys=()=>story().chains.map(c=>c.steps[c.i]);
 (()=>{
-const DAILY=[['Chuyện chiếc lá',['Chọn một chiếc lá có hình dáng An thích','Vẫn chiếc lá đó, chụp sát đường gân','Lật mặt dưới lá xem có gì bám','Tìm cây mẹ của chiếc lá, chụp cả cây']],
-['Theo dấu giọt nước',['Tìm chỗ nước đang đọng','Chụp thứ soi bóng trong chỗ nước đó','Tìm một sinh vật hay cây sống gần đó']],
-['Đời một bông hoa',['Tìm một nụ hoa chưa nở','Cùng cây đó, chụp một bông đang nở','Tìm bông héo hoặc quả non','Xem có con gì ghé thăm cây này']],
-['Thám tử gốc cây',['Chụp một gốc cây','Chụp sát vỏ của cây đó','Tìm thứ sống trên thân: kiến, rêu hay địa y']],
-['Ánh sáng và bóng',['Chụp một cái bóng rõ nét','Chụp đúng vật tạo ra cái bóng đó','Tìm chỗ ánh sáng đó phản chiếu']],
-['Bữa ăn từ đâu ra',['Chụp một món trong bữa ăn','Chụp một nguyên liệu có trong món đó','Tìm cây hoặc nơi làm ra nguyên liệu']],
-['Nhà của hòn đá',['Nhặt một viên đá hay hay','Chụp sát vân và màu của nó','Chụp chỗ đất nơi nó nằm']]];
 const T={'Thực vật':n=>[`Chụp sát gân hoặc vỏ của ${n}`,`Tìm thứ đang bám hoặc đậu trên ${n}`,`Chụp toàn cảnh chỗ ${n} mọc`],
 'Động vật':n=>[`Chụp chỗ ${n} đang đứng hoặc ở, giữ khoảng cách`,`Tìm dấu vết hay thức ăn của ${n}`,`Chụp một con vật khác sống gần ${n}`],
 x:n=>[`Chụp thật gần một chi tiết của ${n}`,`Chụp ${n} từ một góc khác hẳn`,`Tìm một thứ có liên quan tới ${n}`]};
@@ -331,6 +338,7 @@ function daily(){const s=story();if(s.day===today())return;s.day=today();const n
   const daily_=new Set(L.map(x=>x[0])),kept=s.chains.filter(c=>c.i>0||!daily_.has(c.title)),have=new Set(kept.map(c=>c.title));s.chains=kept;for(let i=0,made=0;made<3&&i<9;i++){const[title,steps]=L[(n*3+i)%9];if(!have.has(title)){s.chains.push({title,steps,i:0});made++}}save(s)}
 async function start(e){let steps=(T[e.cat]||T.x)(e.name.toLowerCase());const s=story();if(s.chains.filter(c=>c.from).length>=6){const k=s.chains.findIndex(c=>c.from&&c.i===0);if(k>=0)s.chains.splice(k,1)}
   const c={title:'Chuyện về '+e.name,steps,i:0,from:e.id};s.chains.push(c);save(s);draw();
+  if(Date.now()<aiBackoff)return;
   try{const r=await ai(`Vừa chụp "${e.name}". Tạo 3 nhiệm vụ nối tiếp, liên quan chặt tới chính vật này, bước sau dựa trên bước trước, giọng thoải mái, cụ thể, an toàn. Chỉ trả JSON {"steps":["","",""]}`);const now=story(),m=now.chains.find(x=>x.from===e.id);if(m&&m.i===0&&r.steps?.length===3){m.steps=r.steps.map(String);save(now);draw()}}catch{}}
 const oldKeep=keep;
 keep=async e=>{const n=list.length;await oldKeep(e);if(list.length===n||e.pending)return;
@@ -341,7 +349,7 @@ keep=async e=>{const n=list.length;await oldKeep(e);if(list.length===n||e.pendin
   if(note)$('#yay>div')?.insertAdjacentHTML('beforeend','<p>'+esc(note)+'</p>');
   navigator.vibrate?.(finished?[80,60,160]:60);
   if(!advanced&&!s.chains.some(c=>c.from&&c.i===0))start(e);draw()};
-const slot=()=>{const h=new Date().getHours();return h<10?['🌅 Buổi sáng','Tìm giọt sương hoặc con vật vừa thức dậy']:h<15?['☀️ Buổi trưa','Chụp một cái bóng ngắn ngủn giữa trưa']:h<19?['🌇 Buổi chiều','Ngắm màu trời lúc này rồi chụp lại']:['🌙 Buổi tối','Chụp trăng, đèn hay con gì bay quanh đèn (ở chỗ an toàn)']};
+const slot=()=>{const h=new Date().getHours();return h<10?['🌅 Buổi sáng','Tìm giọt sương hoặc con vật vừa thức dậy']:h<15?['☀️ Buổi trưa','Chụp một cái bóng ngắn ngủn giữa trưa']:h<19?['🌇 Buổi chiều','Ngắm màu trời chiều lúc này rồi chụp lại']:['🌙 Buổi tối','Chụp trăng, đèn hay con gì bay quanh đèn (ở chỗ an toàn)']};
 const oldTasks=tasks;tasks=()=>{const items=oldTasks();const pins=ls('sa_pin',[]).filter(p=>!items.some(x=>x.name===p.name)&&!list.some(e=>e.task===p.name||e.tasks?.includes(p.name)));
   if(pins.length){save_('sa_q',{d:today(),items:[...items,...pins]});return[...items,...pins]}return items};
 const oldDraw=draw;draw=()=>{daily();oldDraw();
@@ -356,7 +364,7 @@ ${new Date().getHours()>=18&&!list.some(e=>new Date(e.t).toDateString()===today(
 <h3>🔗 Chuỗi đang mở</h3>${s.chains.map((c,j)=>`<div class="story"><b>${esc(c.title)}</b><button data-drop="${j}" aria-label="Bỏ chuỗi">✕</button>${c.steps.map((t,i)=>`<p class="${i<c.i?'ok':i===c.i?'now':'lock'}">${i<c.i?'✓':i===c.i?'➤':'🔒'} ${i<=c.i?esc(t):'Làm bước trước để mở'}</p>`).join('')}</div>`).join('')||'<p>Chụp một tấm là có chuỗi mới.</p>'}
 ${old?`<div class="hub" data-e="${+old.id}"><b>🕰️ Nhớ không?</b><p>${esc(old.name)}, ngày ${new Date(old.t).toLocaleDateString('vi-VN')}</p></div>`:''}<h3>📜 Nhiệm vụ hôm nay</h3>`);
     const pins=ls('sa_pin',[]);main.querySelectorAll('.card.quest').forEach((el,i)=>{const q=cur[i];if(!q?.c||done.has(q.name))return;el.lastElementChild.insertAdjacentHTML('beforebegin',`<span class="mini"><button data-swap="${i}" aria-label="Đổi nhiệm vụ">↻</button><button data-pin="${i}" aria-label="Ghim" class="${pins.some(p=>p.name===q.name)?'on':''}">📌</button></span>`)})}
-  if(tab==='album'){const d=story().done;if(d.length)main.insertAdjacentHTML('beforeend','<h3>📚 Chuỗi đã hoàn thành</h3>'+d.slice(-10).reverse().map(c=>`<p><b>${esc(c.title)}</b> · ${esc(c.d)}</p>`+thumbs(c.ids.map(id=>list.find(e=>e.id===id)).filter(Boolean))).join(''))}};
+  if(tab==='album'){const d=story().done;if(d.length)main.insertAdjacentHTML('beforeend','<h3>📚 Chuỗi đã hoàn thành</h3>'+d.slice(-10).reverse().map(c=>`<p><b>${esc(c.title)}</b> · ${esc(c.d)}</p>`+thumbs((c.ids||[]).map(id=>list.find(e=>e.id===id)).filter(Boolean))).join(''))}};
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.drop!=null){const s=story();s.chains.splice(+d.drop,1);save(s);draw()}
   if(d.swap!=null){const items=tasks().slice(),q=items[+d.swap],pool=Object.keys(SK[q.c]).map(g=>quest(q.c,g)).filter(n=>!items.some(x=>x.name===n.name));if(pool.length){items[+d.swap]=pool[Math.floor(Math.random()*pool.length)];save_('sa_pin',ls('sa_pin',[]).filter(p=>p.name!==q.name));save_('sa_q',{d:today(),items});draw()}}
@@ -390,7 +398,6 @@ keep=async e=>{const notes=[];
     if(!ok){if(e.task===step)e.task=null;e.tasks=(e.tasks||[]).filter(t=>t!==step)}}
   await oldKeep(e);
   if(notes.length){const h=notes.map(n=>'<p>'+esc(n)+'</p>').join('');if(!$('#yay').hidden)$('#yay>div').insertAdjacentHTML('beforeend',h)}};
-// thẻ chuỗi hiện rõ vật gốc
 const oldDraw=draw;draw=()=>{oldDraw();if(tab!=='today')return;const chains=story().chains;
   main.querySelectorAll('.story').forEach((el,i)=>{const ref=chains[i]&&refOf(chains[i]);if(!ref)return;
     el.insertAdjacentHTML('beforeend',`<div style="display:flex;gap:8px;align-items:center" data-e="${+ref.id}"><img src="${esc(ref.img)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:12px;border:2px solid #2d2a4a"><small>Vật gốc. Chụp sao cho còn thấy dấu riêng của nó hoặc nền quanh nó.</small></div>`)})};
@@ -400,11 +407,8 @@ draw();
 <input type="file" accept="image/*" id="lib" hidden><div id="off" hidden>📴 Đang mất mạng. Ảnh vẫn lưu được, AI sẽ quét bù sau.</div>
 <script>
 (()=>{
-// 1: ảnh từ thư viện
 $('#lib').onchange=ev=>{target=null;$('#file').onchange({target:ev.target})};
-// 2: hoàn tác ảnh vừa lưu
 let last=null;const oldKeep=keep;keep=async e=>{const n=list.length,snap=localStorage.sa_story;await oldKeep(e);if(list.length>n){last={id:e.id,snap};draw()}};
-// 81, 82
 const net=()=>$('#off').hidden=navigator.onLine;addEventListener('online',net);addEventListener('offline',net);net();
 const oldDraw=draw;draw=()=>{oldDraw();
   if(tab==='today')main.querySelector('h1').insertAdjacentHTML('afterend',`<button data-x="lib">🖼️ Chọn ảnh có sẵn</button>${last?'<button data-x="undo">↩️ Bỏ ảnh vừa lưu</button>':''}`);
@@ -412,7 +416,6 @@ const oldDraw=draw;draw=()=>{oldDraw();
 document.addEventListener('click',async ev=>{const x=ev.target.dataset?.x;if(x==='lib')$('#lib').click();
   if(x==='undo'&&last){await store('readwrite',s=>s.delete(last.id));list=list.filter(v=>v.id!==last.id);if(last.snap)localStorage.sa_story=last.snap;else delete localStorage.sa_story;last=null;draw();say('Đã bỏ ảnh vừa lưu.')}
   const sp=ev.target.closest('[data-sp]');if(sp){const a=list.filter(e=>(e.species||e.name)===sp.dataset.sp).sort((a,b)=>a.t-b.t);dlg.innerHTML=`<button data-c="1">✕</button><h3>${esc(sp.dataset.sp)}</h3><p>${a.length} lần gặp · từ ${new Date(a[0].t).toLocaleDateString('vi-VN')}</p><p>${esc(a.at(-1).fact||'')}</p>`+a.map(e=>`<figure style="margin:8px 0"><img src="${esc(e.img)}" alt="">${new Date(e.t).toLocaleDateString('vi-VN')}${e.note?' · '+esc(e.note):''}</figure>`).join('');dlg.onclick=v=>{if(v.target.dataset.c)dlg.close()};if(!dlg.open)dlg.showModal()}});
-// 31, 32: trang loài
 const oldOpen=open_;open_=id=>{oldOpen(id);const e=list.find(v=>v.id===+id);if(e)dlg.insertAdjacentHTML('beforeend',`<button data-sp="${esc(e.species||e.name)}">📔 Trang loài này</button>`)};
 draw();
 })();
@@ -425,8 +428,8 @@ setQuests=items=>{if(!items?.length)throw Error('AI chưa đưa ra nhiệm vụ.
 fill=()=>{const have=new Set(list.flatMap(e=>[e.group,e.family])),empty=C.flatMap(c=>Object.keys(SK[c])).filter(g=>!have.has(g));if(!empty.length)return say('Bạn đã mở hết các nhóm!');branchChain(empty[Math.floor(Math.random()*empty.length)]);tab='today';draw()};
 (()=>{
 const oldDraw=draw;draw=()=>{oldDraw();
-  if(tab==='theme'){const year=new Set(list.filter(e=>new Date(e.t).getFullYear()===new Date().getFullYear()).flatMap(e=>[e.task,...e.tasks||[]]));let open=true;
-    main.querySelectorAll('.card.quest').forEach((el,i)=>{const done=year.has(theme+': '+TH[theme][i]);if(!done){if(!open){el.style.opacity=.45;el.querySelector('em').textContent='🔒 MỞ SAU BƯỚC TRƯỚC'}open=false}})}
+  if(tab==='theme'){const year=new Set(list.filter(e=>new Date(e.t).getFullYear()===new Date().getFullYear()).flatMap(e=>[e.task,...e.tasks||[]]));let unlock=true;
+    main.querySelectorAll('.card.quest').forEach((el,i)=>{const done=year.has(theme+': '+TH[theme][i]);if(!done){if(!unlock){el.style.opacity=.45;el.querySelector('em').textContent='🔒 MỞ SAU BƯỚC TRƯỚC'}unlock=false}})}
   if(tab!=='today')return;
   const keepBtn=[...main.querySelectorAll('[data-x]')].map(b=>b.outerHTML).join(''),chains=story().chains,lv=main.querySelector('.lv')?.outerHTML||'',brief=main.querySelector('[data-h]')?.parentElement.outerHTML||'',done=story().done.filter(c=>c.d===today()).length;
   main.innerHTML=`<h1>Hôm nay kể chuyện gì?</h1><p class="sub">Mỗi nhiệm vụ là một bước trong chuỗi. Chụp bằng nút giữa. Đã trọn ${done} chuỗi hôm nay.</p>${keepBtn}<button data-t="theme" style="width:100%;background:#ffe59a">🎪 Chuỗi theo chủ đề và ngày lễ</button>`+
@@ -437,21 +440,20 @@ draw();
 </script>
 <script>
 (()=>{
-// bản đồ tự mọc: mỗi phát hiện mới đẻ thêm nhánh trong sương
 const oldTree=tree;tree=()=>{const root=oldTree();
   for(const[key,names]of Object.entries(ls('sa_grow',{}))){let p=root;for(const k of key.split('/')){if(!p.kids.has(k))p.kids.set(k,{name:k,key:p.key+'/'+k,n:0,kids:new Map()});p=p.kids.get(k)}
     for(const n of names)if(!p.kids.has(n))p.kids.set(n,{name:n,key:p.key+'/'+n,n:0,kids:new Map()})}
   return root};
 async function grow(e){const cat=C.includes(e.cat)?e.cat:'Đời sống',group=e.group||'Khác',name=e.species||e.name;
   let found=[];
-  try{const have=Object.values(ls('sa_grow',{})).flat().concat(list.map(v=>v.species||v.name)).slice(-100);
+  if(Date.now()>=aiBackoff)try{const have=Object.values(ls('sa_grow',{})).flat().concat(list.map(v=>v.species||v.name)).slice(-100);
     const r=await ai(`Người chơi vừa phát hiện "${name}" (${cat} › ${group}). Đề xuất 4 thứ MỚI có liên quan thật (họ hàng, thức ăn, nơi sống, hiện tượng đi kèm), chụp được an toàn, tên ngắn. Đừng trùng: ${JSON.stringify(have)}. Chỉ trả JSON {"related":[{"cat":"một trong ${C.join(', ')}","group":"","name":""}]}`);
     found=(r.related||[]).filter(x=>x.name&&C.includes(x.cat)).slice(0,4)}catch{}
   if(!found.length)found=['Họ hàng của '+name,'Nơi ở của '+name].map(n=>({cat,group,name:n}));
   const g=ls('sa_grow',{});for(const x of found){const k=x.cat+'/'+String(x.group||group).replaceAll('/','-'),n=String(x.name).replaceAll('/','-');g[k]=[...new Set([...(g[k]||[]),n])];open.add('r/'+x.cat);open.add('r/'+k)}
   save_('sa_grow',g);if(tab==='map')map();
   $('#yay:not([hidden])>div')?.insertAdjacentHTML('beforeend',`<p>🌱 Bản đồ mọc thêm ${found.length} nhánh mới</p>`)}
-const oldKeep=keep;keep=async e=>{const isNew=!list.some(v=>(v.species||v.name)===(e.species||e.name)),n=list.length;await oldKeep(e);if(list.length>n&&isNew&&!e.pending)grow(e)};
+const oldKeep=keep;keep=async e=>{const isNew=!list.some(v=>(v.species||v.name)===(e.species||e.name)),n=list.length;await oldKeep(e);if(list.length>n&&isNew&&!e.pending)setTimeout(()=>grow(e),1200)};
 })();
 </script>
 <script>
@@ -471,9 +473,11 @@ const SLOT={'🌅 Chuỗi buổi sáng':['Tìm giọt sương hay thứ còn ư�
 '🌙 Chuỗi buổi tối':['Chụp một ngọn đèn đang sáng','Tìm con gì bay hay đậu quanh đèn đó','Chụp cái bóng mà đèn đó tạo ra']};
 const WEEK=['🎒 Chuyến đi cuối tuần',['Đến một chỗ ít khi ghé, chụp toàn cảnh','Ở chỗ đó, chụp một thứ An chưa thấy bao giờ','Chụp sát một chi tiết của thứ vừa tìm được','Chụp một dấu vết cho thấy ai hay con gì từng ở đó']];
 function seed(){const h=new Date().getHours(),t=Object.keys(SLOT)[h<10?0:h<15?1:h<19?2:3],s=story(),done=new Set(s.done.filter(c=>c.d===today()).map(c=>c.title)),wk=[0,6].includes(new Date().getDay());
+  const before=JSON.stringify(s.chains);
   s.chains=s.chains.filter(c=>c.i>0||!(SLOT[c.title]&&c.title!==t)&&!(c.title===WEEK[0]&&!wk));
   const add=(title,steps)=>{if(!done.has(title)&&!s.chains.some(c=>c.title===title))s.chains.push({title,steps,i:0})};
-  add(t,SLOT[t]);if(wk)add(...WEEK);save_('sa_story',s)}
+  add(t,SLOT[t]);if(wk)add(...WEEK);
+  if(JSON.stringify(s.chains)!==before)save_('sa_story',s)}
 const look_=t=>/lá|hoa|gốc cây/i.test(t)?'Thực vật':/kiến|Bướm|chim|sâu/i.test(t)?'Động vật':/bóng|giọt|đèn/i.test(t)?'Vật lý':/trời|đá|đi|sáng|trưa|chiều|tối/i.test(t)?'Thiên nhiên':/bàn ăn|Lộ trình/i.test(t)?'Đời sống':'chain';
 const oldDraw=draw;draw=()=>{if(tab==='today')seed();oldDraw();if(tab!=='today')return;
   const chains=story().chains;
@@ -487,4 +491,86 @@ draw();
 })();
 </script>
 <style>.quest .drop{position:absolute;right:8px;top:-12px;padding:0 8px;font-size:12px;box-shadow:none}</style>
+<script>
+(()=>{
+const FB_VER='10.14.1';
+let fbPromise=null,fbAuth=null,fbUser=null;
+const getFbCfg=()=>{try{const c=JSON.parse(localStorage.sa_fb||'{}');return c&&c.apiKey&&c.authDomain&&c.projectId?c:null}catch{return null}};
+const loadScript=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(Error('Không tải được Firebase SDK.'));document.head.append(s)});
+async function initFb(){
+  const cfg=getFbCfg();
+  if(!cfg)throw Error('Chưa nhập đủ Firebase config (apiKey, authDomain, projectId).');
+  if(!fbPromise){
+    fbPromise=(async()=>{
+      if(!window.firebase)await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app-compat.js`);
+      if(!window.firebase.auth)await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-auth-compat.js`);
+      const app=window.firebase.apps?.length?window.firebase.app():window.firebase.initializeApp(cfg);
+      fbAuth=app.auth();
+      fbAuth.onAuthStateChanged(u=>{fbUser=u;if(tab==='set')draw()});
+      return fbAuth;
+    })().catch(err=>{fbPromise=null;throw err});
+  }
+  return fbPromise;
+}
+function fbHtml(){
+  const cfg=getFbCfg()||{};
+  const status=fbUser?`Đã đăng nhập: ${esc(fbUser.displayName||fbUser.email||'Google')}${fbUser.email?' ('+esc(fbUser.email)+')':''}`:'Chưa đăng nhập Google bằng Firebase.';
+  return `<div id="fb-box" style="margin-top:16px;padding-top:12px;border-top:2px dashed #2d2a4a">
+    <p><b>Đăng nhập Google (Firebase)</b></p>
+    <p class="sub" id="fb-status">${status}</p>
+    Firebase apiKey<input id="fb-apiKey" value="${esc(cfg.apiKey||'')}">
+    Firebase authDomain<input id="fb-authDomain" placeholder="ten-du-an.firebaseapp.com" value="${esc(cfg.authDomain||'')}">
+    Firebase projectId<input id="fb-projectId" value="${esc(cfg.projectId||'')}">
+    <button id="fb-save">Lưu Firebase</button>
+    <button id="fb-in" ${fbUser?'hidden':''}>Đăng nhập Google</button>
+    <button id="fb-out" ${fbUser?'':'hidden'}>Đăng xuất</button>
+  </div>`;
+}
+const prevDraw=draw;
+draw=()=>{
+  prevDraw();
+  if(tab==='set'&&!document.querySelector('#fb-box')){
+    main.insertAdjacentHTML('beforeend',fbHtml());
+  }
+};
+document.addEventListener('click',async ev=>{
+  const id=ev.target.id;
+  if(id==='fb-save'){
+    const cfg={apiKey:$('#fb-apiKey').value.trim(),authDomain:$('#fb-authDomain').value.trim(),projectId:$('#fb-projectId').value.trim()};
+    if(!cfg.apiKey||!cfg.authDomain||!cfg.projectId)return say('Nhập đủ 3 mục Firebase trước khi lưu.');
+    localStorage.sa_fb=JSON.stringify(cfg);
+    fbPromise=null;fbAuth=null;fbUser=null;
+    say('Đã lưu cấu hình Firebase.');
+    return;
+  }
+  if(id==='fb-in'){
+    try{
+      say('Đang mở đăng nhập Google...',[]);
+      const auth=await initFb();
+      const provider=new window.firebase.auth.GoogleAuthProvider();
+      const res=await auth.signInWithPopup(provider);
+      fbUser=res.user;
+      draw();
+      say('Đăng nhập thành công: '+(fbUser.displayName||fbUser.email||'Google'));
+    }catch(err){
+      say('Lỗi Firebase: '+(err?.message||'Không đăng nhập được.'));
+    }
+    return;
+  }
+  if(id==='fb-out'){
+    try{
+      const auth=await initFb();
+      await auth.signOut();
+      fbUser=null;
+      draw();
+      say('Đã đăng xuất Firebase.');
+    }catch(err){
+      say('Lỗi đăng xuất: '+(err?.message||'Thử lại sau.'));
+    }
+  }
+});
+if(getFbCfg()){initFb().catch(()=>{})}
+if(tab==='set')draw();
+})();
+</script>
 </body></html>
