@@ -740,7 +740,7 @@ section h2 small{opacity:.7;font-size:15px}
 .fact,.note{margin:6px 0 0;font-size:14px;line-height:1.45;background:#f8f6fc;border-radius:12px;padding:8px 10px}
 footer{text-align:center;color:#6e6890;font-size:13px;margin-top:32px;font-weight:700}
 @media print{body{background:#fff;padding:0}.btn{display:none}.cover,.entry,.toc-item,section h2{box-shadow:none}.entry{page-break-inside:avoid}}
-</style></head><body><div class="wrap">
+<\/style><\/head><body><div class="wrap">
 <header class="cover">
   <span class="eyebrow">📚 BÁCH KHOA TOÀN THƯ SĂN ẢNH</span>
   <h1>Bộ Sưu Tập Khám Phá · ${safe(label)}</h1>
@@ -755,334 +755,7 @@ footer{text-align:center;color:#6e6890;font-size:13px;margin-top:32px;font-weigh
 <nav class="toc">${toc}</nav>
 ${sections}
 <footer>Tạo từ ứng dụng Săn Ảnh · ${items.length} khám phá (${safe(label)})</footer>
-</div><style>
-#yay.shiny>div{box-shadow:0 0 0 4px #fff,0 0 48px #ffd34d,0 0 80px #ff8fbd!important;background:linear-gradient(135deg,#fff6c2,#ffe3f1,#dff5ff)!important}
-.yay-game{background:#2d2a4a;color:#ffe59a;border-radius:12px;padding:6px 10px;margin:6px 0;font-size:13px;font-weight:900}
-</style>
-<script>
-(()=>{
-// === GAME RPG ENGINE (KHÔNG ĐỔI GIAO DIỆN) ===
-const GKEY='sa_game';
-const gget=()=>ls(GKEY,{bonusXp:0,petDay:'',bossWeek:''});
-const gsave=v=>save_(GKEY,v);
-const invGet=()=>ls('sa_inv',{});
-const weekId=()=>{const d=new Date(),s=new Date(d.getFullYear(),0,1);return d.getFullYear()+'-W'+Math.ceil(((d-s)/864e5+s.getDay()+1)/7)};
-const isGolden=()=>{const h=new Date().getHours();return(h>=5&&h<7)||(h>=16&&h<18)};
-const countToday=()=>list.filter(e=>new Date(e.t).toDateString()===today()&&!e.pending).length;
-
-// 1. Nâng cấp luck(): nội tại Nam châm / Pha lê + tự dung hợp đồ trùng
-luck=sure=>{
-  const inv=invGet();
-  const hasMag=(inv['🧲 Nam châm']||0)>0;
-  const hasCry=(inv['🔮 Pha lê']||0)>0;
-  let miss=+localStorage.sa_miss||0;
-  const dropRate=hasMag?0.40:0.25;
-  if(!sure&&Math.random()>dropRate&&miss<5){localStorage.sa_miss=miss+1;return}
-  localStorage.sa_miss=0;
-  const pow=hasCry?1.5:2;
-  let i=Math.floor(ITEMS.length*Math.random()**pow);
-  const name=ITEMS[i];
-  inv[name]=(inv[name]||0)+1;
-  let extra='';
-  if(i<4&&inv[name]>=5){
-    inv[name]-=5;
-    if(inv[name]<=0)delete inv[name];
-    const upIdx=4+Math.floor(Math.random()*(ITEMS.length-4));
-    const upItem=ITEMS[upIdx];
-    inv[upItem]=(inv[upItem]||0)+1;
-    extra=` · Dung hợp 5×${name} → ${upItem}!`;
-  }
-  save_('sa_inv',inv);
-  return name+(i>7?' (cực hiếm!)':i>3?' (hiếm)':'')+extra;
-};
-
-// 2. Nâng cấp keep(): Combo, Crit, Shiny, Vảy rồng buff, Boss Tuần
-const _keep=keep;
-keep=async e=>{
-  const beforeLen=list.length;
-  const beforeDone=story().done.length;
-  await _keep(e);
-  if(list.length<=beforeLen||e.pending)return;
-
-  const inv=invGet(),g=gget();
-  const baseXp=W[e.rarity]||10;
-  const nToday=countToday();
-  const combo=nToday>=5?2:nToday>=3?1.5:nToday>=2?1.2:1;
-  const dragonBuff=(inv['🐉 Vảy rồng']||0)>0?0.15:0;
-  const starLuck=(inv['🌟 Sao băng']||0)>0?0.08:0;
-  const critChance=(isGolden()?0.30:0.12)+starLuck;
-  const shinyChance=(isGolden()?0.10:0.04)+starLuck/2;
-
-  const isCrit=Math.random()<critChance;
-  const isShiny=Math.random()<shinyChance;
-
-  let total=Math.round(baseXp*combo*(1+dragonBuff));
-  if(isCrit)total=Math.round(total*1.5);
-  if(isShiny)total*=2;
-  const bonus=Math.max(0,total-baseXp);
-
-  const tags=[];
-  if(isShiny){tags.push('✨ BIẾN THỂ SHINY ×2 XP!');$('#yay').classList.add('shiny');e.shiny=true}
-  if(isCrit)tags.push('💥 CHÍ MẠNG +50% XP');
-  if(combo>1)tags.push(`🔥 Combo ngày ×${combo} (${nToday} tấm)`);
-  if(dragonBuff>0)tags.push('🐉 Nội tại Vảy rồng +15% XP');
-  if(bonus>0){
-    g.bonusXp=(g.bonusXp||0)+bonus;
-    e.bonusXp=(e.bonusXp||0)+bonus;
-    await put(e);
-  }
-
-  // Boss Tuần: hoàn thành chuỗi đầu tiên trong tuần -> Rương Vàng
-  const afterDone=story().done.length;
-  const wid=weekId();
-  if(afterDone>beforeDone&&g.bossWeek!==wid){
-    g.bossWeek=wid;
-    g.bonusXp=(g.bonusXp||0)+100;
-    const inv2=invGet();
-    const rIdx=4+Math.floor(Math.random()*(ITEMS.length-4));
-    const rItem=ITEMS[rIdx];
-    inv2[rItem]=(inv2[rItem]||0)+1;
-    save_('sa_inv',inv2);
-    tags.push(`👑 BOSS TUẦN: Rương Vàng +100 XP & ${rItem}!`);
-  }
-  gsave(g);
-
-  if(tags.length){
-    const box=$('#yay>div');
-    if(box)box.insertAdjacentHTML('beforeend',`<div class="yay-game">${tags.map(t=>esc(t)).join('<br>')}</div>${bonus?`<small>+${bonus} XP thưởng thêm</small>`:''}`);
-  }
-};
-
-// 3. Hiển thị XP thưởng & Pet có cảm xúc/tự nhặt đồ trong tab Tôi (giữ nguyên bố cục)
-const _draw=draw;
-draw=()=>{
-  _draw();
-  const g=gget();
-  if(tab==='me'){
-    const baseXp=list.reduce((t,e)=>t+(W[e.rarity]||10),0);
-    const totalXp=baseXp+(g.bonusXp||0);
-    const lv=1+Math.floor(totalXp/100);
-    const h1=main.querySelector('h1');
-    if(h1)h1.textContent=`Cấp ${lv}`;
-    const sub=main.querySelector('p.sub');
-    if(sub&&g.bonusXp){sub.textContent=sub.textContent.replace(/\d+ XP/,totalXp+' XP')}
-    const petSmall=main.querySelector('.pet small');
-    if(petSmall){
-      const st=streak();
-      const mood=st>=7?'🔥 Đang cực sung!':st>=3?'😄 Rất vui vẻ':st>=1?'🙂 Khỏe khoắn':'😴 Hơi buồn ngủ...';
-      petSmall.textContent=`${mood} · Bạn đồng hành lớn lên mỗi 10 khám phá`;
-    }
-    if(list.length&&g.petDay!==today()){
-      g.petDay=today();gsave(g);
-      const gift=luck(true);
-      setTimeout(()=>say(`🐾 Bạn đồng hành vừa đi nhặt về: ${gift}`),350);
-    }
-  }
-};
-
-// 4. Mini-game quiz() thắng liên tiếp 3 câu
-const _quiz=quiz;
-quiz=()=>{
-  _quiz();
-  let wins=+sessionStorage.sa_qwin||0;
-  const orig=dlg.onclick;
-  dlg.onclick=ev=>{
-    if(ev.target.dataset?.a==='pick'){
-      orig?.(ev);
-      const ans=$('#ans')?.textContent||'';
-      if(ans.startsWith('✓')){
-        wins++;
-        if(wins>=3){
-          wins=0;
-          const g=gget();g.bonusXp=(g.bonusXp||0)+30;gsave(g);
-          const gift=luck(true);
-          $('#ans').textContent+=` · 🏆 Chuỗi thắng 3! +30 XP & ${gift}`;
-        }else{
-          $('#ans').textContent+=` · (${wins}/3 thắng liên tiếp)`;
-        }
-      }else{wins=0}
-      sessionStorage.sa_qwin=wins;
-      return;
-    }
-    orig?.(ev);
-  };
-};
-draw();
-})();
-</script>
-<script>
-(()=>{
-// === HỆ THỐNG ÂM THANH: POKÉDEX + POKÉMON GO + AMBIENT ===
-let ac=null,bgmGain=null,bgmNodes=[],bgmOn=false;
-const sfxEnabled=()=>localStorage.sa_sfx!=='0';
-const bgmEnabled=()=>localStorage.sa_bgm!=='0';
-const bgmVol=()=>+(localStorage.sa_bgm_vol??0.18);
-
-function ensureAudio(){
-  if(!ac){
-    const Ctx=window.AudioContext||window.webkitAudioContext;
-    if(!Ctx)return null;
-    ac=new Ctx();
-  }
-  if(ac.state==='suspended')ac.resume().catch(()=>{});
-  return ac;
-}
-
-function tone(freq,dur=0.09,type='sine',vol=0.14,delay=0,slideTo=0){
-  if(!sfxEnabled())return;
-  const ctx=ensureAudio();if(!ctx)return;
-  const t=ctx.currentTime+delay;
-  const osc=ctx.createOscillator();
-  const g=ctx.createGain();
-  osc.type=type;
-  osc.frequency.setValueAtTime(freq,t);
-  if(slideTo)osc.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
-  g.gain.setValueAtTime(0.0001,t);
-  g.gain.linearRampToValueAtTime(vol,t+0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  osc.connect(g);g.connect(ctx.destination);
-  osc.start(t);osc.stop(t+dur+0.02);
-}
-
-const SFX={
-  tap:()=>tone(520,0.045,'triangle',0.06,0,660),
-  dexOpen:()=>{tone(880,0.06,'square',0.05,0,1175);tone(1319,0.08,'square',0.045,0.055)},
-  dexPage:()=>{tone(740,0.04,'triangle',0.06,0,988);tone(1047,0.045,'triangle',0.05,0.035)},
-  dexTab:()=>tone(659,0.04,'square',0.035,0,880),
-  camSnap:()=>{tone(240,0.06,'sawtooth',0.08,0,90);tone(980,0.04,'triangle',0.05,0.03,520)},
-  catch1:()=>{
-    tone(523,0.09,'triangle',0.12,0);
-    tone(659,0.09,'triangle',0.12,0.08);
-    tone(784,0.12,'triangle',0.13,0.16);
-    tone(1047,0.22,'sine',0.14,0.25);
-  },
-  catch2:()=>{
-    [523,659,784,1047,1319].forEach((f,i)=>tone(f,0.12+i*0.03,'triangle',0.12,i*0.065));
-  },
-  catch3:()=>{
-    [587,740,880,1175,1480,1760].forEach((f,i)=>tone(f,0.16,'sine',0.11,i*0.055));
-    [1175,1480,1760].forEach((f,i)=>tone(f,0.28,'triangle',0.07,0.28+i*0.07));
-  },
-  levelUp:()=>{
-    [440,554,659,880].forEach((f,i)=>tone(f,0.14,'triangle',0.12,i*0.075));
-    tone(1109,0.34,'sine',0.13,0.32);
-  },
-  spin:()=>{
-    [440,523,659,784,659,880,1047].forEach((f,i)=>tone(f,0.05,'triangle',0.08,i*0.05));
-  },
-  win:()=>{tone(659,0.09,'triangle',0.11,0);tone(988,0.18,'sine',0.12,0.08)},
-  wrong:()=>{tone(240,0.12,'sawtooth',0.06,0,170)},
-  error:()=>{tone(220,0.15,'sawtooth',0.06,0,150)}
-};
-
-function startBgm(){
-  if(bgmOn||!bgmEnabled())return;
-  const ctx=ensureAudio();if(!ctx)return;
-  bgmOn=true;
-  bgmGain=ctx.createGain();
-  bgmGain.gain.setValueAtTime(0.0001,ctx.currentTime);
-  bgmGain.gain.linearRampToValueAtTime(bgmVol(),ctx.currentTime+1.4);
-  bgmGain.connect(ctx.destination);
-
-  const bufSize=ctx.sampleRate*3;
-  const buf=ctx.createBuffer(1,bufSize,ctx.sampleRate);
-  const data=buf.getChannelData(0);
-  let last=0;
-  for(let i=0;i<bufSize;i++){const w=Math.random()*2-1;data[i]=(last+0.02*w)/1.02;last=data[i];data[i]*=2.5}
-  const noise=ctx.createBufferSource();noise.buffer=buf;noise.loop=true;
-  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;
-  const nGain=ctx.createGain();nGain.gain.value=0.22;
-  noise.connect(lp);lp.connect(nGain);nGain.connect(bgmGain);noise.start();
-  bgmNodes.push(noise);
-
-  [174.61,220,261.63,329.63].forEach((freq,i)=>{
-    const o=ctx.createOscillator();o.type='sine';o.frequency.value=freq;
-    const og=ctx.createGain();og.gain.value=0.06;
-    const lfo=ctx.createOscillator();lfo.frequency.value=0.08+i*0.02;
-    const lfoG=ctx.createGain();lfoG.gain.value=0.025;
-    lfo.connect(lfoG);lfoG.connect(og.gain);
-    o.connect(og);og.connect(bgmGain);
-    o.start();lfo.start();
-    bgmNodes.push(o,lfo);
-  });
-}
-function stopBgm(){
-  if(!bgmOn)return;
-  bgmOn=false;
-  const nodes=bgmNodes;bgmNodes=[];
-  if(bgmGain&&ac){
-    const g=bgmGain;bgmGain=null;
-    g.gain.cancelScheduledValues(ac.currentTime);
-    g.gain.linearRampToValueAtTime(0.0001,ac.currentTime+0.4);
-    setTimeout(()=>nodes.forEach(n=>{try{n.stop()}catch{}}),450);
-  }else nodes.forEach(n=>{try{n.stop()}catch{}});
-}
-
-const unlock=()=>{if(bgmEnabled())startBgm();removeEventListener('pointerdown',unlock)};
-addEventListener('pointerdown',unlock,{passive:true});
-
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)stopBgm();
-  else if(bgmEnabled())startBgm();
-});
-
-document.addEventListener('click',ev=>{
-  const b=ev.target.closest('button,[data-n],[data-p]');
-  if(!b)return;
-  if(b.id==='shoot'){SFX.camSnap();return}
-  if(b.id==='spin'){SFX.spin();return}
-  if(b.dataset?.n){SFX.dexOpen();return}
-  if(b.dataset?.p||b.dataset?.go){SFX.dexPage();return}
-  if(b.dataset?.v){SFX.dexTab();return}
-  if(b.dataset?.a==='pick'||b.dataset?.o!=null){
-    setTimeout(()=>{
-      const t=($('#ans')?.textContent||$('#why')?.textContent||'');
-      if(t.startsWith('✓'))SFX.win();else if(t)SFX.wrong();
-    },60);
-    return;
-  }
-  SFX.tap();
-},true);
-
-const yayEl=$('#yay');
-if(yayEl){
-  new MutationObserver(()=>{
-    if(yayEl.hidden)return;
-    const isShiny=yayEl.classList.contains('shiny');
-    const txt=yayEl.textContent||'';
-    if(isShiny||yayEl.classList.contains('r3'))SFX.catch3();
-    else if(yayEl.classList.contains('r2'))SFX.catch2();
-    else SFX.catch1();
-    if(/Lên cấp|BOSS TUẦN|Trọn chuỗi/.test(txt))setTimeout(SFX.levelUp,420);
-  }).observe(yayEl,{attributes:true,attributeFilter:['hidden','class']});
-}
-
-const _drawAudio=draw;
-draw=()=>{
-  _drawAudio();
-  if(tab==='set'&&!$('#sa-audio-box')){
-    main.insertAdjacentHTML('beforeend',`<div id="sa-audio-box" style="margin-top:14px;padding-top:10px;border-top:2px dashed #2d2a4a">
-      <p><b>🎧 Âm thanh</b></p>
-      <label style="display:block;margin:6px 0"><input type="checkbox" id="sfx-on" style="width:auto" ${sfxEnabled()?'checked':''}> Hiệu ứng Pokédex & Pokémon GO</label>
-      <label style="display:block;margin:6px 0"><input type="checkbox" id="bgm-on" style="width:auto" ${bgmEnabled()?'checked':''}> Âm thanh nền (gió & nhạc êm)</label>
-      <label style="display:block;margin:6px 0">Âm lượng nền <input type="range" id="bgm-vol" min="0.03" max="0.45" step="0.02" value="${bgmVol()}" style="vertical-align:middle;width:60%"></label>
-    </div>`);
-  }
-};
-document.addEventListener('change',ev=>{
-  if(ev.target.id==='sfx-on'){localStorage.sa_sfx=ev.target.checked?'1':'0';if(ev.target.checked)SFX.dexOpen()}
-  if(ev.target.id==='bgm-on'){localStorage.sa_bgm=ev.target.checked?'1':'0';ev.target.checked?startBgm():stopBgm()}
-});
-document.addEventListener('input',ev=>{
-  if(ev.target.id==='bgm-vol'){
-    localStorage.sa_bgm_vol=ev.target.value;
-    if(bgmGain&&ac)bgmGain.gain.setTargetAtTime(+ev.target.value,ac.currentTime,0.08);
-  }
-});
-if(tab==='set')draw();
-})();
-</script>
-</body></html>`;
+</div><\/body><\/html>`;
 }
 document.addEventListener('click',ev=>{
   const btn=ev.target.closest('#orig');
@@ -1266,6 +939,454 @@ const oldKeep=keep;keep=async e=>{const s=story(),hit=s.chains.filter(c=>e.tasks
   await oldKeep(e)};
 const oldDraw=draw;draw=()=>{clean();oldDraw()};
 draw();
+})();
+</script>
+<style>
+#yay.shiny>div{box-shadow:0 0 0 4px #fff,0 0 48px #ffd34d,0 0 80px #ff8fbd!important;background:linear-gradient(135deg,#fff6c2,#ffe3f1,#dff5ff)!important}
+.yay-game{background:#2d2a4a;color:#ffe59a;border-radius:12px;padding:6px 10px;margin:6px 0;font-size:13px;font-weight:900}
+</style>
+<script>
+(()=>{
+// === GAME RPG ENGINE (KHÔNG ĐỔI GIAO DIỆN) ===
+const GKEY='sa_game';
+const gget=()=>ls(GKEY,{bonusXp:0,petDay:'',bossWeek:''});
+const gsave=v=>save_(GKEY,v);
+const invGet=()=>ls('sa_inv',{});
+const weekId=()=>{const d=new Date(),s=new Date(d.getFullYear(),0,1);return d.getFullYear()+'-W'+Math.ceil(((d-s)/864e5+s.getDay()+1)/7)};
+const isGolden=()=>{const h=new Date().getHours();return(h>=5&&h<7)||(h>=16&&h<18)};
+const countToday=()=>list.filter(e=>new Date(e.t).toDateString()===today()&&!e.pending).length;
+
+// 1. Nâng cấp luck(): nội tại Nam châm / Pha lê + tự dung hợp đồ trùng
+luck=sure=>{
+  const inv=invGet();
+  const hasMag=(inv['🧲 Nam châm']||0)>0;
+  const hasCry=(inv['🔮 Pha lê']||0)>0;
+  let miss=+localStorage.sa_miss||0;
+  const dropRate=hasMag?0.40:0.25;
+  if(!sure&&Math.random()>dropRate&&miss<5){localStorage.sa_miss=miss+1;return}
+  localStorage.sa_miss=0;
+  const pow=hasCry?1.5:2;
+  let i=Math.floor(ITEMS.length*Math.random()**pow);
+  const name=ITEMS[i];
+  inv[name]=(inv[name]||0)+1;
+  let extra='';
+  if(i<4&&inv[name]>=5){
+    inv[name]-=5;
+    if(inv[name]<=0)delete inv[name];
+    const upIdx=4+Math.floor(Math.random()*(ITEMS.length-4));
+    const upItem=ITEMS[upIdx];
+    inv[upItem]=(inv[upItem]||0)+1;
+    extra=` · Dung hợp 5×${name} → ${upItem}!`;
+  }
+  save_('sa_inv',inv);
+  return name+(i>7?' (cực hiếm!)':i>3?' (hiếm)':'')+extra;
+};
+
+// 2. Nâng cấp keep(): Combo, Crit, Shiny, Vảy rồng buff, Boss Tuần
+const _keep=keep;
+keep=async e=>{
+  const beforeLen=list.length;
+  const beforeDone=story().done.length;
+  await _keep(e);
+  if(list.length<=beforeLen||e.pending)return;
+
+  const inv=invGet(),g=gget();
+  const baseXp=W[e.rarity]||10;
+  const nToday=countToday();
+  const combo=nToday>=5?2:nToday>=3?1.5:nToday>=2?1.2:1;
+  const dragonBuff=(inv['🐉 Vảy rồng']||0)>0?0.15:0;
+  const starLuck=(inv['🌟 Sao băng']||0)>0?0.08:0;
+  const critChance=(isGolden()?0.30:0.12)+starLuck;
+  const shinyChance=(isGolden()?0.10:0.04)+starLuck/2;
+
+  const isCrit=Math.random()<critChance;
+  const isShiny=Math.random()<shinyChance;
+
+  let total=Math.round(baseXp*combo*(1+dragonBuff));
+  if(isCrit)total=Math.round(total*1.5);
+  if(isShiny)total*=2;
+  const bonus=Math.max(0,total-baseXp);
+
+  const tags=[];
+  if(isShiny){tags.push('✨ BIẾN THỂ SHINY ×2 XP!');$('#yay').classList.add('shiny');e.shiny=true}
+  if(isCrit)tags.push('💥 CHÍ MẠNG +50% XP');
+  if(combo>1)tags.push(`🔥 Combo ngày ×${combo} (${nToday} tấm)`);
+  if(dragonBuff>0)tags.push('🐉 Nội tại Vảy rồng +15% XP');
+  if(bonus>0){
+    g.bonusXp=(g.bonusXp||0)+bonus;
+    e.bonusXp=(e.bonusXp||0)+bonus;
+    await put(e);
+  }
+
+  // Boss Tuần: hoàn thành chuỗi đầu tiên trong tuần -> Rương Vàng
+  const afterDone=story().done.length;
+  const wid=weekId();
+  if(afterDone>beforeDone&&g.bossWeek!==wid){
+    g.bossWeek=wid;
+    g.bonusXp=(g.bonusXp||0)+100;
+    const inv2=invGet();
+    const rIdx=4+Math.floor(Math.random()*(ITEMS.length-4));
+    const rItem=ITEMS[rIdx];
+    inv2[rItem]=(inv2[rItem]||0)+1;
+    save_('sa_inv',inv2);
+    tags.push(`👑 BOSS TUẦN: Rương Vàng +100 XP & ${rItem}!`);
+  }
+  gsave(g);
+
+  if(tags.length){
+    const box=$('#yay>div');
+    if(box)box.insertAdjacentHTML('beforeend',`<div class="yay-game">${tags.map(t=>esc(t)).join('<br>')}</div>${bonus?`<small>+${bonus} XP thưởng thêm</small>`:''}`);
+  }
+};
+
+// 3. Hiển thị XP thưởng & Pet có cảm xúc/tự nhặt đồ trong tab Tôi (giữ nguyên bố cục)
+const _draw=draw;
+draw=()=>{
+  _draw();
+  const g=gget();
+  if(tab==='me'){
+    const baseXp=list.reduce((t,e)=>t+(W[e.rarity]||10),0);
+    const totalXp=baseXp+(g.bonusXp||0);
+    const lv=1+Math.floor(totalXp/100);
+    const h1=main.querySelector('h1');
+    if(h1)h1.textContent=`Cấp ${lv}`;
+    const sub=main.querySelector('p.sub');
+    if(sub&&g.bonusXp){sub.textContent=sub.textContent.replace(/\d+ XP/,totalXp+' XP')}
+    const petSmall=main.querySelector('.pet small');
+    if(petSmall){
+      const st=streak();
+      const mood=st>=7?'🔥 Đang cực sung!':st>=3?'😄 Rất vui vẻ':st>=1?'🙂 Khỏe khoắn':'😴 Hơi buồn ngủ...';
+      petSmall.textContent=`${mood} · Bạn đồng hành lớn lên mỗi 10 khám phá`;
+    }
+    if(list.length&&g.petDay!==today()){
+      g.petDay=today();gsave(g);
+      const gift=luck(true);
+      setTimeout(()=>say(`🐾 Bạn đồng hành vừa đi nhặt về: ${gift}`),350);
+    }
+  }
+};
+
+// 4. Mini-game quiz() thắng liên tiếp 3 câu
+const _quiz=quiz;
+quiz=()=>{
+  _quiz();
+  let wins=+sessionStorage.sa_qwin||0;
+  const orig=dlg.onclick;
+  dlg.onclick=ev=>{
+    if(ev.target.dataset?.a==='pick'){
+      orig?.(ev);
+      const ans=$('#ans')?.textContent||'';
+      if(ans.startsWith('✓')){
+        wins++;
+        if(wins>=3){
+          wins=0;
+          const g=gget();g.bonusXp=(g.bonusXp||0)+30;gsave(g);
+          const gift=luck(true);
+          $('#ans').textContent+=` · 🏆 Chuỗi thắng 3! +30 XP & ${gift}`;
+        }else{
+          $('#ans').textContent+=` · (${wins}/3 thắng liên tiếp)`;
+        }
+      }else{wins=0}
+      sessionStorage.sa_qwin=wins;
+      return;
+    }
+    orig?.(ev);
+  };
+};
+draw();
+})();
+</script>
+<script>
+(()=>{
+// === HỆ THỐNG ÂM THANH V3: TO RÕ + CUSTOM VOICE MEME (LINDA / HUY FORUM) ===
+let ac=null,masterSfx=null,comp=null,bgmGain=null,bgmNodes=[],bgmOn=false;
+const sfxEnabled=()=>localStorage.sa_sfx!=='0';
+const bgmEnabled=()=>localStorage.sa_bgm!=='0';
+const memeTtsEnabled=()=>localStorage.sa_meme_tts==='1';
+const sfxVol=()=>+(localStorage.sa_sfx_vol??0.95);
+const bgmVol=()=>+(localStorage.sa_bgm_vol??0.55);
+
+const MEME_LINES={
+  catch:['Đỉnh quá em ơi!','Quá dữ luôn!','Trời ơi cứu tôi!','Ngon lành cành đào!'],
+  rare:['Trời đất ơi, hàng hiếm nè!','Cứu tôi cứu tôi, giàu rồi!','Ối giời ơi, chấn động!'],
+  levelUp:['Lên cấp rồi, quẩy lên!','Bà con ơi lên cấp rồi!'],
+  wrong:['Ủa alo, sai rồi bạn ơi!','Thôi xong, hụt rồi!'],
+  spin:['Quay là trúng, không trượt phát nào!','Cầu trời ra đồ ngon!']
+};
+
+// Kho lưu file voice (.mp3/.wav/.m4a) riêng biệt trong IndexedDB
+const vdb=new Promise((ok,no)=>{
+  const r=indexedDB.open('sananh_voices',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('v',{keyPath:'k'});
+  r.onsuccess=()=>ok(r.result);
+  r.onerror=()=>no(r.error);
+});
+const vPut=(k,name,data)=>vdb.then(d=>new Promise((ok,no)=>{
+  const t=d.transaction('v','readwrite');
+  t.objectStore('v').put({k,name,data});
+  t.oncomplete=()=>ok();t.onerror=no;
+}));
+const vDel=k=>vdb.then(d=>new Promise((ok,no)=>{
+  const t=d.transaction('v','readwrite');
+  t.objectStore('v').delete(k);
+  t.oncomplete=()=>ok();t.onerror=no;
+}));
+const vAll=()=>vdb.then(d=>new Promise((ok,no)=>{
+  const t=d.transaction('v','readonly'),r=t.objectStore('v').getAll();
+  r.onsuccess=()=>ok(Object.fromEntries((r.result||[]).map(x=>[x.k,x])));
+  r.onerror=no;
+}));
+let voiceCache={};
+vAll().then(m=>{voiceCache=m;if(tab==='set')draw()}).catch(()=>{});
+
+const VOICE_SLOTS=[
+  ['catch','📸 Bắt/chụp được ảnh'],
+  ['rare','✨ Trúng Hiếm / Shiny / Boss'],
+  ['levelUp','⬆️ Lên cấp'],
+  ['spin','🎡 Quay may mắn'],
+  ['wrong','❌ Trả lời sai quiz']
+];
+
+function playVoice(slot){
+  if(!sfxEnabled())return false;
+  const v=voiceCache[slot];
+  if(v?.data){
+    try{
+      const a=new Audio(v.data);
+      a.volume=Math.min(1,sfxVol());
+      a.play().catch(()=>{});
+      return true;
+    }catch{}
+  }
+  if(memeTtsEnabled()&&MEME_LINES[slot]&&window.speechSynthesis){
+    const lines=MEME_LINES[slot];
+    const u=new SpeechSynthesisUtterance(lines[Math.floor(Math.random()*lines.length)]);
+    u.lang='vi-VN';u.rate=1.12;u.pitch=slot==='rare'?1.25:1.05;u.volume=Math.min(1,sfxVol());
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    return true;
+  }
+  return false;
+}
+
+function ensureAudio(){
+  if(!ac){
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx)return null;
+    ac=new Ctx();
+    comp=ac.createDynamicsCompressor();
+    comp.threshold.value=-16;
+    comp.knee.value=20;
+    comp.ratio.value=6;
+    comp.attack.value=0.005;
+    comp.release.value=0.15;
+    comp.connect(ac.destination);
+    masterSfx=ac.createGain();
+    masterSfx.gain.value=sfxVol()*2.2;
+    masterSfx.connect(comp);
+  }
+  if(ac.state==='suspended')ac.resume().catch(()=>{});
+  return ac;
+}
+
+function tone(freq,dur=0.1,type='sine',vol=0.28,delay=0,slideTo=0){
+  if(!sfxEnabled())return;
+  const ctx=ensureAudio();if(!ctx)return;
+  const t=ctx.currentTime+delay;
+  const osc=ctx.createOscillator();
+  const g=ctx.createGain();
+  osc.type=type;
+  osc.frequency.setValueAtTime(freq,t);
+  if(slideTo)osc.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  osc.connect(g);g.connect(masterSfx);
+  osc.start(t);osc.stop(t+dur+0.03);
+}
+
+const SFX={
+  tap:()=>tone(520,0.055,'triangle',0.20,0,660),
+  dexOpen:()=>{tone(880,0.075,'square',0.14,0,1175);tone(1319,0.095,'square',0.13,0.06)},
+  dexPage:()=>{tone(740,0.05,'triangle',0.20,0,988);tone(1047,0.06,'triangle',0.18,0.04)},
+  dexTab:()=>tone(659,0.05,'square',0.11,0,880),
+  camSnap:()=>{tone(240,0.07,'sawtooth',0.22,0,90);tone(980,0.05,'triangle',0.18,0.03,520)},
+  catch1:()=>{
+    tone(523,0.10,'triangle',0.28,0);
+    tone(659,0.10,'triangle',0.28,0.08);
+    tone(784,0.13,'triangle',0.30,0.16);
+    tone(1047,0.24,'sine',0.32,0.25);
+  },
+  catch2:()=>{
+    [523,659,784,1047,1319].forEach((f,i)=>tone(f,0.13+i*0.03,'triangle',0.28,i*0.065));
+  },
+  catch3:()=>{
+    [587,740,880,1175,1480,1760].forEach((f,i)=>tone(f,0.17,'sine',0.26,i*0.055));
+    [1175,1480,1760].forEach((f,i)=>tone(f,0.30,'triangle',0.18,0.28+i*0.07));
+  },
+  levelUp:()=>{
+    [440,554,659,880].forEach((f,i)=>tone(f,0.15,'triangle',0.28,i*0.075));
+    tone(1109,0.36,'sine',0.32,0.32);
+  },
+  spin:()=>{
+    [440,523,659,784,659,880,1047].forEach((f,i)=>tone(f,0.055,'triangle',0.22,i*0.05));
+  },
+  win:()=>{tone(659,0.10,'triangle',0.28,0);tone(988,0.20,'sine',0.30,0.08)},
+  wrong:()=>{tone(240,0.14,'sawtooth',0.18,0,170)},
+  error:()=>{tone(220,0.16,'sawtooth',0.18,0,150)}
+};
+
+function startBgm(){
+  if(bgmOn||!bgmEnabled())return;
+  const ctx=ensureAudio();if(!ctx)return;
+  bgmOn=true;
+  bgmGain=ctx.createGain();
+  bgmGain.gain.setValueAtTime(0.0001,ctx.currentTime);
+  bgmGain.gain.linearRampToValueAtTime(bgmVol(),ctx.currentTime+1.2);
+  bgmGain.connect(comp);
+
+  const bufSize=ctx.sampleRate*3;
+  const buf=ctx.createBuffer(1,bufSize,ctx.sampleRate);
+  const data=buf.getChannelData(0);
+  let last=0;
+  for(let i=0;i<bufSize;i++){const w=Math.random()*2-1;data[i]=(last+0.02*w)/1.02;last=data[i];data[i]*=2.5}
+  const noise=ctx.createBufferSource();noise.buffer=buf;noise.loop=true;
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=480;
+  const nGain=ctx.createGain();nGain.gain.value=0.35;
+  noise.connect(lp);lp.connect(nGain);nGain.connect(bgmGain);noise.start();
+  bgmNodes.push(noise);
+
+  [174.61,220,261.63,329.63].forEach((freq,i)=>{
+    const o=ctx.createOscillator();o.type='sine';o.frequency.value=freq;
+    const og=ctx.createGain();og.gain.value=0.14;
+    const lfo=ctx.createOscillator();lfo.frequency.value=0.08+i*0.02;
+    const lfoG=ctx.createGain();lfoG.gain.value=0.05;
+    lfo.connect(lfoG);lfoG.connect(og.gain);
+    o.connect(og);og.connect(bgmGain);
+    o.start();lfo.start();
+    bgmNodes.push(o,lfo);
+  });
+}
+function stopBgm(){
+  if(!bgmOn)return;
+  bgmOn=false;
+  const nodes=bgmNodes;bgmNodes=[];
+  if(bgmGain&&ac){
+    const g=bgmGain;bgmGain=null;
+    g.gain.cancelScheduledValues(ac.currentTime);
+    g.gain.linearRampToValueAtTime(0.0001,ac.currentTime+0.35);
+    setTimeout(()=>nodes.forEach(n=>{try{n.stop()}catch{}}),400);
+  }else nodes.forEach(n=>{try{n.stop()}catch{}});
+}
+
+const unlock=()=>{if(bgmEnabled())startBgm();removeEventListener('pointerdown',unlock)};
+addEventListener('pointerdown',unlock,{passive:true});
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)stopBgm();
+  else if(bgmEnabled())startBgm();
+});
+
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button,[data-n],[data-p]');
+  if(!b)return;
+  if(b.dataset?.vplay){playVoice(b.dataset.vplay);return}
+  if(b.dataset?.vdel){const k=b.dataset.vdel;vDel(k).then(()=>{delete voiceCache[k];draw()});return}
+  if(b.id==='shoot'){SFX.camSnap();return}
+  if(b.id==='spin'){SFX.spin();setTimeout(()=>playVoice('spin'),250);return}
+  if(b.dataset?.n){SFX.dexOpen();return}
+  if(b.dataset?.p||b.dataset?.go){SFX.dexPage();return}
+  if(b.dataset?.v){SFX.dexTab();return}
+  if(b.dataset?.a==='pick'||b.dataset?.o!=null){
+    setTimeout(()=>{
+      const t=($('#ans')?.textContent||$('#why')?.textContent||'');
+      if(t.startsWith('✓'))SFX.win();
+      else if(t){SFX.wrong();setTimeout(()=>playVoice('wrong'),180)}
+    },60);
+    return;
+  }
+  SFX.tap();
+},true);
+
+const yayEl=$('#yay');
+if(yayEl){
+  new MutationObserver(()=>{
+    if(yayEl.hidden)return;
+    const isShiny=yayEl.classList.contains('shiny');
+    const txt=yayEl.textContent||'';
+    if(isShiny||yayEl.classList.contains('r3')){
+      SFX.catch3();
+      setTimeout(()=>playVoice('rare'),320);
+    }else if(yayEl.classList.contains('r2')){
+      SFX.catch2();
+      setTimeout(()=>playVoice('rare'),280);
+    }else{
+      SFX.catch1();
+      setTimeout(()=>playVoice('catch'),260);
+    }
+    if(/Lên cấp|BOSS TUẦN|Trọn chuỗi/.test(txt)){
+      setTimeout(()=>{SFX.levelUp();playVoice('levelUp')},520);
+    }
+  }).observe(yayEl,{attributes:true,attributeFilter:['hidden','class']});
+}
+
+const _drawAudio=draw;
+draw=()=>{
+  _drawAudio();
+  if(tab==='set'&&!$('#sa-audio-box')){
+    const voiceRows=VOICE_SLOTS.map(([k,label])=>{
+      const saved=voiceCache[k];
+      return `<div style="margin:6px 0;padding:8px;border:2px dashed #2d2a4a;border-radius:12px;background:#fff">
+        <div style="font-weight:700;font-size:13px">${label}</div>
+        <div style="font-size:12px;color:#6e6890;margin:2px 0">${saved?'Đã gắn: '+esc(saved.name):'Chưa gắn file .mp3'}</div>
+        <input type="file" accept="audio/*" data-vup="${k}" style="margin:4px 0;padding:4px;font-size:12px">
+        ${saved?`<button data-vplay="${k}" style="padding:4px 10px;font-size:12px">▶️ Nghe</button> <button data-vdel="${k}" style="padding:4px 10px;font-size:12px">🗑️ Gỡ</button>`:''}
+      </div>`;
+    }).join('');
+    main.insertAdjacentHTML('beforeend',`<div id="sa-audio-box" style="margin-top:14px;padding-top:10px;border-top:2px dashed #2d2a4a">
+      <p><b>🎧 Âm thanh (Đã tăng âm lượng)</b></p>
+      <label style="display:block;margin:6px 0"><input type="checkbox" id="sfx-on" style="width:auto" ${sfxEnabled()?'checked':''}> Hiệu ứng Pokédex & Pokémon GO</label>
+      <label style="display:block;margin:6px 0">Âm lượng hiệu ứng & voice <input type="range" id="sfx-vol" min="0.1" max="1.5" step="0.05" value="${sfxVol()}" style="vertical-align:middle;width:55%"></label>
+      <label style="display:block;margin:6px 0"><input type="checkbox" id="bgm-on" style="width:auto" ${bgmEnabled()?'checked':''}> Âm thanh nền (gió & nhạc êm)</label>
+      <label style="display:block;margin:6px 0">Âm lượng nền <input type="range" id="bgm-vol" min="0.05" max="1.0" step="0.05" value="${bgmVol()}" style="vertical-align:middle;width:55%"></label>
+      <label style="display:block;margin:8px 0"><input type="checkbox" id="meme-tts" style="width:auto" ${memeTtsEnabled()?'checked':''}> Đọc câu meme vui (giọng đọc khi chưa có file .mp3)</label>
+      <p style="margin:10px 0 4px"><b>🎙️ Gắn voice hài của riêng em (Linda, Huy Forum...)</b></p>
+      <small style="color:#6e6890">Chọn file .mp3/.m4a/.wav ngắn đã cắt trên máy. File lưu cục bộ trong trình duyệt.</small>
+      ${voiceRows}
+    </div>`);
+  }
+};
+
+document.addEventListener('change',ev=>{
+  if(ev.target.id==='sfx-on'){localStorage.sa_sfx=ev.target.checked?'1':'0';if(ev.target.checked)SFX.dexOpen()}
+  if(ev.target.id==='bgm-on'){localStorage.sa_bgm=ev.target.checked?'1':'0';ev.target.checked?startBgm():stopBgm()}
+  if(ev.target.id==='meme-tts'){localStorage.sa_meme_tts=ev.target.checked?'1':'0';if(ev.target.checked)playVoice('catch')}
+  const k=ev.target.dataset?.vup;
+  if(k&&ev.target.files?.[0]){
+    const f=ev.target.files[0];
+    if(f.size>4*1024*1024)return say('File âm thanh hơi nặng (>4MB), em cắt ngắn còn 2–5 giây nhé.');
+    const r=new FileReader();
+    r.onload=async()=>{
+      await vPut(k,f.name,r.result);
+      voiceCache[k]={k,name:f.name,data:r.result};
+      draw();
+      playVoice(k);
+    };
+    r.readAsDataURL(f);
+  }
+});
+
+document.addEventListener('input',ev=>{
+  if(ev.target.id==='sfx-vol'){
+    localStorage.sa_sfx_vol=ev.target.value;
+    if(masterSfx&&ac)masterSfx.gain.setTargetAtTime(+ev.target.value*2.2,ac.currentTime,0.05);
+  }
+  if(ev.target.id==='bgm-vol'){
+    localStorage.sa_bgm_vol=ev.target.value;
+    if(bgmGain&&ac)bgmGain.gain.setTargetAtTime(+ev.target.value,ac.currentTime,0.08);
+  }
+});
+if(tab==='set')draw();
 })();
 </script>
 </body></html>
