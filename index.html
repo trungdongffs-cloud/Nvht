@@ -34,6 +34,34 @@ const P={'Thực vật':['Một chiếc lá có gân rõ','Một bông hoa','M�
 const ICON={'Thực vật':'🌿','Động vật':'🐞','Nấm':'🍄','Vật lý':'🔬','Thiên nhiên':'⛅','Đời sống':'🏠'};
 const TH={"🧧 Tết": ["Tìm một chậu hoa mai hoặc đào", "Chụp sát một bông trên chậu đó", "Chụp bàn hay góc nhà được trang trí bằng hoa Tết", "Chụp món ăn Tết bày gần đó", "Chụp bao lì xì hoặc câu đối cạnh mâm"], "🎄 Giáng sinh": ["Tìm một cây thông Noel", "Chụp một món treo trên cây đó", "Chụp sát dây đèn của cây đó", "Chụp hộp quà dưới hoặc gần cây", "Chụp cả góc Giáng sinh đó khi đèn sáng"], "🏮 Trung thu": ["Tìm một chiếc lồng đèn", "Chụp sát hoa văn trên lồng đèn đó", "Chụp lồng đèn đó khi thắp sáng", "Chụp bánh trung thu đặt cạnh", "Ngước lên chụp trăng đêm đó"], "🌧️ Mùa mưa": ["Chụp trời kéo mây trước mưa", "Chụp giọt mưa đọng trên lá", "Chụp vũng nước sau mưa", "Chụp hình phản chiếu trong vũng đó", "Tìm con vật hay nấm xuất hiện sau mưa (đừng chạm)"]};
 const W={Thường:10,Hiếm:25,'Rất hiếm':60};
+const SORT_ALBUM_OPTS=[['newest','Sắp xếp: Mới nhất → Cũ nhất'],['oldest','Cũ nhất → Mới nhất'],['az','Tên A → Z'],['za','Tên Z → A'],['rare','Hiếm → Thường'],['fav','Yêu thích trước']];
+const SORT_DEX_OPTS=[['newest','Sắp xếp: Mới nhất → Cũ nhất'],['oldest','Cũ nhất → Mới nhất'],['az','Tên A → Z'],['za','Tên Z → A'],['no_desc','Thứ tự # giảm dần'],['no_asc','Thứ tự # tăng dần'],['count','Gặp nhiều nhất'],['rare','Hiếm → Thường']];
+const SORT_MAP_OPTS=[['newest','Sắp xếp nhánh: Mới nhất → Cũ nhất'],['oldest','Cũ nhất → Mới nhất'],['az','Tên A → Z'],['za','Tên Z → A'],['count','Nhiều khám phá nhất']];
+const getSort=(k,d='newest')=>localStorage[k]||d;
+const sortOpts=(opts,cur)=>opts.map(([v,t])=>`<option value="${v}" ${v===cur?'selected':''}>${t}</option>`).join('');
+const cmpName=(a,b)=>String(a||'').localeCompare(String(b||''),'vi',{sensitivity:'base'});
+const rarRank=e=>({Thường:1,Hiếm:2,'Rất hiếm':3}[e?.rarity]||1);
+const sortPhotos=(arr,mode)=>{const a=[...arr];
+  if(mode==='oldest')return a.sort((x,y)=>(x.t||x.id)-(y.t||y.id));
+  if(mode==='az')return a.sort((x,y)=>cmpName(x.name,y.name));
+  if(mode==='za')return a.sort((x,y)=>cmpName(y.name,x.name));
+  if(mode==='rare')return a.sort((x,y)=>rarRank(y)-rarRank(x)||(y.t||y.id)-(x.t||x.id));
+  if(mode==='fav')return a.sort((x,y)=>(+!!y.fav)-(+!!x.fav)||(y.t||y.id)-(x.t||x.id));
+  return a.sort((x,y)=>(y.t||y.id)-(x.t||x.id));
+};
+const sortDex=(arr,mode)=>{const a=[...arr];
+  const lastT=x=>Math.max(...x.all.map(v=>v.t||v.id||0));
+  const firstT=x=>Math.min(...x.all.map(v=>v.t||v.id||0));
+  const maxR=x=>Math.max(...x.all.map(rarRank));
+  if(mode==='oldest')return a.sort((x,y)=>firstT(x)-firstT(y));
+  if(mode==='az')return a.sort((x,y)=>cmpName(x.name,y.name));
+  if(mode==='za')return a.sort((x,y)=>cmpName(y.name,x.name));
+  if(mode==='no_asc')return a.sort((x,y)=>x.no-y.no);
+  if(mode==='no_desc')return a.sort((x,y)=>y.no-x.no);
+  if(mode==='count')return a.sort((x,y)=>y.all.length-x.all.length||lastT(y)-lastT(x));
+  if(mode==='rare')return a.sort((x,y)=>maxR(y)-maxR(x)||lastT(y)-lastT(x));
+  return a.sort((x,y)=>lastT(y)-lastT(x));
+};
 const $=q=>document.querySelector(q),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const main=$('main'),dlg=$('#dlg'),today=()=>new Date().toDateString();let list=[],tab='today',target=null,theme=Object.keys(TH)[new Date().getMonth()===11?1:0];
 const db=new Promise((ok,no)=>{const r=indexedDB.open('sananh',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -63,8 +91,8 @@ function draw(){$('#streak').textContent='🔥 '+streak();document.querySelector
     h=`<h1>Hôm nay khám phá gì?</h1><p class="sub">${cur.filter(x=>done.has(x.name)).length}/5 nhiệm vụ. Khoa học là chính, đời sống là phụ.</p>`+cur.map((x,i)=>card(ICON[x.c],x.name,x.c,done.has(x.name),i)).join('')+'<div class="hub"><b>🤖 Trợ lý của An</b><p>'+esc((ls('sa_brief',{}).d===today()&&ls('sa_brief',{}).t)||'Bấm Bản tin để xem hôm nay nên khám phá gì.')+'</p>'+[['brief','📰 Bản tin'],['smart','🎯 Nhiệm vụ hợp tôi'],['path','🧭 Lộ trình học'],['week','📊 Nhận xét tuần'],['story','📖 Kể chuyện'],['aiquiz','🧠 Đố từ ảnh tôi']].map(([k,v])=>`<button data-h="${k}">${v}</button>`).join('')+'</div><button id="more">✨ AI đề xuất 5 nhiệm vụ mới</button><button data-t="theme" style="background:#ffe59a">🎪 Nhiệm vụ theo chủ đề</button>';}
   if(tab==='theme'){const ev=events();if(!TH[theme])theme=Object.keys(TH)[0];const y=new Date().getFullYear(),done=new Set(list.filter(e=>new Date(e.t).getFullYear()===y).map(e=>e.task));cur=(TH[theme]||[]).map(n=>({name:theme+': '+n,label:n}));
     h='<h1>Chủ đề</h1><p><b>Sắp diễn ra</b></p>'+ev.map(([n,d])=>`<button data-ev="${esc(n)}">${esc(n)} · ${d?'còn '+d+' ngày':'hôm nay'}</button>`).join('')+'<button id="newth" style="background:#a9e6c3">✨ AI tạo chủ đề mới</button><p><b>Chủ đề của bạn</b></p>'+Object.keys(TH).map(k=>`<button data-th="${k}" style="${k===theme?'background:#ffe59a':''}">${k}</button>`).join('')+`<p class="sub">${cur.filter(x=>done.has(x.name)).length}/5 trong năm nay</p>`+cur.map((x,i)=>card(theme.split(' ')[0],x.label,'Chủ đề',done.has(x.name),i)).join('');}
-  if(tab==='map')h=`<h1>Bản đồ tri thức</h1><p class="sub">${list.length} khám phá. Chạm ô để mở sương mù.</p><button data-m="all">Bung hết</button><button data-m="none">Thu gọn</button><button data-m="in">＋</button><button data-m="out">－</button><button data-m="full">Toàn màn hình</button><button data-m="png">Lưu ảnh</button><input id="mfind" placeholder="Tìm loài hoặc nhánh, rồi Enter"><label class="time">Dòng thời gian: <b id="when">Hôm nay</b><input type="range" id="time" min="0" max="${list.length}" value="${list.length}"></label><button id="org">🤖 AI sắp xếp bản đồ</button><button id="undo">↩️ Hoàn tác</button><button id="askmap">💬 Hỏi bản đồ</button><label><input type="checkbox" id="auto" style="width:auto" ${localStorage.sa_auto==='1'?'checked':''}> Tự cập nhật sau mỗi 5 ảnh</label><button id="fill">🌫️ Nhiệm vụ lấp sương mù</button><div id="tree"></div><button class="exit" data-m="full">✕ Thu lại</button>`;
-  if(tab==='album')h='<h1>Bảo tàng</h1><select id="days"><option value="1">Hôm nay</option><option value="7" selected>7 ngày</option><option value="31">Tháng</option><option value="366">Năm</option></select><button id="recap">🖼️ Ghép khung</button><button id="pix">🧱 Ghép pixel</button><button id="orig">💾 Lưu từng ảnh</button><input id="find" placeholder="Tìm theo tên"><div id="res">'+thumbs([...list].reverse())+'</div>';
+  if(tab==='map')h=`<h1>Bản đồ tri thức</h1><p class="sub">${list.length} khám phá. Chạm ô để mở sương mù.</p><button data-m="all">Bung hết</button><button data-m="none">Thu gọn</button><button data-m="in">＋</button><button data-m="out">－</button><button data-m="full">Toàn màn hình</button><button data-m="png">Lưu ảnh</button><input id="mfind" placeholder="Tìm loài hoặc nhánh, rồi Enter"><label class="time">Dòng thời gian: <b id="when">Hôm nay</b><input type="range" id="time" min="0" max="${list.length}" value="${list.length}"></label><button id="org">🤖 AI sắp xếp bản đồ</button><button id="undo">↩️ Hoàn tác</button><button id="askmap">💬 Hỏi bản đồ</button><label><input type="checkbox" id="auto" style="width:auto" ${localStorage.sa_auto==='1'?'checked':''}> Tự cập nhật sau mỗi 5 ảnh</label><button id="fill">🌫️ Nhiệm vụ lấp sương mù</button><select id="msort" aria-label="Sắp xếp nhánh bản đồ">${sortOpts(SORT_MAP_OPTS,getSort('sa_sort_map'))}</select><div id="tree"></div><button class="exit" data-m="full">✕ Thu lại</button>`;
+  if(tab==='album')h='<h1>Bảo tàng</h1><select id="days"><option value="1">Hôm nay</option><option value="7" selected>7 ngày</option><option value="31">Tháng</option><option value="366">Năm</option></select><button id="recap">🖼️ Ghép khung</button><button id="pix">🧱 Ghép pixel</button><button id="orig">💾 Lưu từng ảnh</button><select id="asort" aria-label="Sắp xếp bộ sưu tập">'+sortOpts(SORT_ALBUM_OPTS,getSort('sa_sort_album'))+'</select><input id="find" placeholder="Tìm theo tên"><div id="res">'+thumbs(sortPhotos(list,getSort('sa_sort_album')))+'</div>';
   if(tab==='me'){const xp=list.reduce((t,e)=>t+(W[e.rarity]||10),0),days=new Set(list.map(e=>new Date(e.t).toDateString())).size;
     const A=[['Bước đầu',list.length,1],['Nhà sưu tầm',list.length,25],['Nhà sinh vật',list.filter(e=>C.indexOf(e.cat)<3&&e.cat).length,10],['Nhà vật lý',list.filter(e=>e.cat==='Vật lý').length,5],['Săn hiếm',list.filter(e=>e.rarity&&e.rarity!=='Thường').length,3],['Bền bỉ',days,7]];
     const cal=Array.from({length:35},(_,i)=>{const d=new Date();d.setDate(d.getDate()-34+i);const n=list.filter(e=>new Date(e.t).toDateString()===d.toDateString()).length;return`<span style="background:${n>4?'#6fd6a6':n>1?'#bfe3ff':n?'#ffc9dd':'#fff'}">${d.getDate()}</span>`}).join('');
@@ -174,11 +202,23 @@ function tree(){const node=(name,key)=>({name,key,n:0,kids:new Map()}),root=node
     const up=e.parent&&e.parent<e.id&&at.get(e.parent);if(up){const k=e.name+'#'+e.id,x=add(up,k);x.name=e.name;x.n=1;x.leaf=true;x.e=e;x.up=up;at.set(e.id,x);for(let q=up;q;q=q.up)q.n++;continue}const path=[C.includes(e.cat)?e.cat:'Đời sống',e.group||'Khác'];if(e.family)path.push(e.family);path.push(e.species||e.name);let p=root;p.n++;for(const k of path){const c=add(p,k);c.up=p;p=c;p.n++}p.leaf=true;p.e=e;at.set(e.id,p)}
   return root}
 function map(center){const box=$('#tree');if(!box)return;
-  const prep=(x,d)=>{const show=d===0||open.has(x.key),kids=show?[...x.kids.values()].map(k=>prep(k,d+1)):[];return{...x,d,size:x.kids.size,kids,w:kids.reduce((t,k)=>t+k.w,0)||1}};
+  const sm=getSort('sa_sort_map');
+  const nodeTime=x=>{if(x.e)return x.e.t||x.e.id||0;let m=0;for(const k of x.kids.values())m=Math.max(m,nodeTime(k));return m};
+  const sortKids=arr=>{const a=[...arr];
+    if(sm==='oldest')return a.sort((x,y)=>(nodeTime(x)||9e15)-(nodeTime(y)||9e15)||cmpName(x.name,y.name));
+    if(sm==='az')return a.sort((x,y)=>cmpName(x.name,y.name));
+    if(sm==='za')return a.sort((x,y)=>cmpName(y.name,x.name));
+    if(sm==='count')return a.sort((x,y)=>y.n-x.n||nodeTime(y)-nodeTime(x));
+    return a.sort((x,y)=>nodeTime(y)-nodeTime(x)||y.n-x.n);
+  };
+  const prep=(x,d)=>{const show=d===0||open.has(x.key),kids=show?sortKids(x.kids.values()).map(k=>prep(k,d+1)):[];return{...x,d,size:x.kids.size,kids,w:kids.reduce((t,k)=>t+k.w,0)||1}};
   const t=prep(tree(),0);let deep=1;const scan=n=>{deep=Math.max(deep,n.d);n.kids.forEach(scan)};scan(t);
-  const step=Math.max(105,t.w*66/6.28),M=deep*step+70,W=M*2;let lines='',dots='',id=0;const pos=new Map();
+  // Nén bán kính hợp lý để bản đồ Bung hết không bị kéo dài vô tận
+  const rawStep=Math.max(96,Math.min(210,Math.sqrt(Math.max(1,t.w))*36));
+  const step=deep>3?Math.max(88,rawStep*Math.min(1,4.2/deep)):rawStep;
+  const M=deep*step+95,W=M*2;let lines='',dots='',id=0,leafIdx=0;const pos=new Map();
   const text=(x,y,v)=>`<text x="${x}" y="${y}" text-anchor="middle" font-family="Nunito,sans-serif" font-size="12" font-weight="900" fill="#2d2a4a" stroke="#fff" stroke-width="4" paint-order="stroke">${esc(v.length>16?v.slice(0,15)+'…':v)}</text>`;
-  const place=(n,a0,a1,px,py,cat)=>{const an=(a0+a1)/2,x=M+Math.cos(an)*n.d*step,y=M+Math.sin(an)*n.d*step,col=HUE[cat]||'#fff';if(n.leaf)pos.set(n.name,[x,y,n.e]);const fog=n.d&&!n.n,isNew=!seen.has(n.key)?'pop':'';seen.add(n.key);
+  const place=(n,a0,a1,px,py,cat)=>{const an=(a0+a1)/2,stagger=(n.leaf&&t.w>12)?((leafIdx++%2===0?-1:1)*Math.min(26,step*0.24)):0,rad=n.d*step+stagger,x=M+Math.cos(an)*rad,y=M+Math.sin(an)*rad,col=HUE[cat]||'#fff';if(n.leaf)pos.set(n.name,[x,y,n.e]);const fog=n.d&&!n.n,isNew=!seen.has(n.key)?'pop':'';seen.add(n.key);
     if(n.d)lines+=`<path d="M${px} ${py}Q${M+Math.cos(an)*(n.d-.5)*step} ${M+Math.sin(an)*(n.d-.5)*step} ${x} ${y}" fill="none" stroke="${fog?'#cfcbe0':col}" stroke-width="${fog?2:Math.min(12,3+n.n)}" ${fog?'stroke-dasharray="4 7"':''}/>`;
     const lv=1+Math.floor(Math.log2(n.n||1)),r=n.d?(n.leaf?25:28):34;
     let g=`<circle cx="${x}" cy="${y}" r="${r}" fill="${fog?'#e4e1ee':col}" stroke="#2d2a4a" stroke-width="${fog?1.5:3}" ${n.size&&!open.has(n.key)&&n.d?'stroke-dasharray="9 4"':''}/>`;
@@ -193,7 +233,7 @@ function map(center){const box=$('#tree');if(!box)return;
   const sx=box.scrollLeft,sy=box.scrollTop;box.innerHTML=`<svg width="${W*zoom}" height="${W*zoom}" viewBox="0 0 ${W} ${W}">${lines}${dots}</svg>`;
   if(center){box.scrollLeft=M*zoom-box.clientWidth/2;box.scrollTop=M*zoom-box.clientHeight/2}else{box.scrollLeft=sx;box.scrollTop=sy}}
 function mapAct(m){const all=(n,f)=>n.kids.forEach(k=>{if(f(k)){open.add(k.key);all(k,f)}});
-  if(m==='all')all(tree(),k=>k.n>0);if(m==='none')open.clear();if(m==='in')zoom=Math.min(2,zoom*1.25);if(m==='out')zoom=Math.max(.35,zoom*.8);
+  if(m==='all'){all(tree(),k=>k.n>0);const box=$('#tree');if(box){const tW=box.clientWidth||360,tH=box.clientHeight||420;zoom=Math.max(.32,Math.min(1,Math.min(tW,tH)/980))}}if(m==='none')open.clear();if(m==='in')zoom=Math.min(2,zoom*1.25);if(m==='out')zoom=Math.max(.35,zoom*.8);
   if(m==='full'){$('#tree').classList.toggle('full');return}
   if(m==='png'){const v=$('#tree svg').cloneNode(true),w=v.viewBox.baseVal.width,k=Math.min(2,2400/w);v.setAttribute('width',w*k);v.setAttribute('height',w*k);v.setAttribute('xmlns','http://www.w3.org/2000/svg');const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=w*k;const x=c.getContext('2d');x.fillStyle='#fdf3f8';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);c.toBlob(b=>give(b,'ban_do.png'))};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(v));return}
   map(m==='none'||m==='all')}
@@ -223,7 +263,7 @@ async function organize(quiet){const items=list.filter(e=>!e.pending).slice(-40)
   catch(x){if(!quiet)say(x.message||'AI chưa sắp xếp được, thử lại sau.')}finally{busy=false}}
 document.addEventListener('click',async ev=>{const id=ev.target.id;if(id==='org')organize();if(id==='askmap')chat();
   if(id==='undo'){if(!backup)return say('Chưa có gì để hoàn tác.');for(const o of backup){const e=list.find(v=>v.id===o.id);if(e){Object.assign(e,o);await put(e)}}backup=null;map();say('Đã trả lại bản đồ trước đó.')}});
-document.addEventListener('change',ev=>{if(ev.target.id==='auto')localStorage.sa_auto=ev.target.checked?'1':'0'});
+document.addEventListener('change',ev=>{if(ev.target.id==='auto')localStorage.sa_auto=ev.target.checked?'1':'0';if(ev.target.id==='asort'){localStorage.sa_sort_album=ev.target.value;const q=($('#find')?.value||'').toLowerCase();$('#res').innerHTML=thumbs(sortPhotos(list.filter(e=>e.name.toLowerCase().includes(q)),ev.target.value))}if(ev.target.id==='msort'){localStorage.sa_sort_map=ev.target.value;map(false)}});
 function panel(title,html){dlg.innerHTML=`<button data-a="x">✕</button><h3>${title}</h3><div id="ans">${html}</div>`;dlg.onclick=ev=>{if(ev.target.dataset.a==='x')dlg.close()};if(!dlg.open)dlg.showModal()}
 function setQuests(a){const items=(a||[]).slice(0,5).map(x=>({c:C.includes(x.c)?x.c:'Đời sống',name:String(x.name)}));if(!items.length)throw Error('AI chưa đưa ra nhiệm vụ.');save_('sa_q',{d:today(),items});tab='today';draw()}
 const HUB={brief:['📰 Bản tin','Viết bản tin 2 câu: đã làm được gì, hôm nay nên khám phá nhánh nào. JSON {"text":""}'],
@@ -256,7 +296,7 @@ async function drive(up){if(!localStorage.sa_cid)return say('Cần Google OAuth 
     const init=await call(`https://www.googleapis.com/upload/drive/v3/files${f?'/'+f.id:''}?uploadType=resumable`,{method:f?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(f?{}:{name:'sananh.json',parents:['appDataFolder']})});
     await call(init.headers.get('Location'),{method:'PUT',body:makeBackup()});say('Đã đưa lên Google Drive.')}
   catch(x){say(x.message)}}
-document.addEventListener('input',ev=>{if(ev.target.id==='find')$('#res').innerHTML=thumbs(list.filter(e=>e.name.toLowerCase().includes(ev.target.value.toLowerCase())))});
+document.addEventListener('input',ev=>{if(ev.target.id==='find')$('#res').innerHTML=thumbs(sortPhotos(list.filter(e=>e.name.toLowerCase().includes(ev.target.value.toLowerCase())),getSort('sa_sort_album')))});
 document.addEventListener('click',ev=>{const f=ev.target.closest('[data-e]');if(f)return open_(f.dataset.e);const b=ev.target.closest('button');if(!b||b.closest('dialog'))return;
   if(b.dataset.t){tab=b.dataset.t;draw()}if(b.id==='gear'||b.id==='gear2'){tab='set';draw()}
   if(b.dataset.th){theme=b.dataset.th;draw()}
@@ -830,12 +870,12 @@ let filter='Tất cả',current=null,view='info';
 const ICO={'Thực vật':'🌿','Động vật':'🐾','Nấm':'🍄','Vật lý':'🔬','Thiên nhiên':'⛰️','Đời sống':'🏠','Người':'🙂'};
 const stars=e=>({'Rất hiếm':'★★★','Hiếm':'★★'}[e.rarity]||'★');
 const head=left=>`<div class="top"><i class="lens"></i><i class="led r"></i><i class="led y"></i><i class="led g"></i><span>${left}</span><button data-q="x" aria-label="Đóng">✕</button></div>`;
-const cards=(q='')=>{const shown=entries().filter(x=>(filter==='Tất cả'||type(x.all[0])===filter)&&x.name.toLowerCase().includes(q.toLowerCase()));
+const cards=(q='')=>{const shown=sortDex(entries().filter(x=>(filter==='Tất cả'||type(x.all[0])===filter)&&x.name.toLowerCase().includes(q.toLowerCase())),getSort('sa_sort_dex'));
   return shown.map(x=>{const e=x.all.at(-1),t=type(x.all[0]);return`<button data-n="${x.no}" style="--c:${COL[t]}"><small>${no(x.no)}<em>${ICO[t]}</em></small><img src="${esc(e.img)}" alt=""><b>${esc(x.name)}</b><u>${stars(e)}</u></button>`}).join('')+(q?'':`<div class="blank"><small>${no(entries().length+1)}</small><span>?</span><b>Chưa khám phá</b></div>`)};
 function index(){current=null;const all=entries(),count=f=>all.filter(x=>type(x.all[0])===f).length,goal=Math.max(10,Math.ceil((all.length+1)/10)*10);
   box.innerHTML=head('SỔ TAY CỦA AN')+`<div class="screen"><b>${all.length}</b> mục đã ghi · mốc tiếp theo ${goal}<div class="meter"><i style="width:${all.length/goal*100}%"></i></div></div>
   <div class="types">${['Tất cả',...Object.keys(COL)].map(f=>`<button data-f="${f}" class="${f===filter?'on':''}" style="--c:${COL[f]||'#fff'}">${ICO[f]||'📚'} ${f==='Tất cả'?all.length:count(f)}<small>${f}</small></button>`).join('')}</div>
-  <input id="dq" placeholder="Tìm trong sổ tay" aria-label="Tìm trong sổ tay"><div class="dl">${cards()}</div>`}
+  <select id="dsort-m" aria-label="Sắp xếp sổ tay">${sortOpts(SORT_DEX_OPTS,getSort('sa_sort_dex'))}</select><input id="dq" placeholder="Tìm trong sổ tay" aria-label="Tìm trong sổ tay"><div class="dl">${cards()}</div>`}
 box.addEventListener('input',ev=>{if(ev.target.id==='dq')box.querySelector('.dl').innerHTML=cards(ev.target.value.trim())});
 let x0=null;box.addEventListener('touchstart',ev=>x0=ev.touches[0].clientX,{passive:true});
 box.addEventListener('touchend',ev=>{if(current==null||x0==null)return;const d=ev.changedTouches[0].clientX-x0;x0=null;if(Math.abs(d)<70)return;const n=current+(d<0?1:-1);if(n>=1&&n<=entries().length)page(n)});
@@ -866,7 +906,7 @@ box.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.data
   if(d.go){const x=entries().find(y=>y.all.some(v=>v.id===+d.go));if(x)page(x.no)}};
 let showMap=false;
 const renderInline=()=>{const host=$('#dexinline');if(!host)return;const all=entries(),count=f=>all.filter(x=>type(x.all[0])===f).length,goal=Math.max(10,Math.ceil((all.length+1)/10)*10);
-  host.innerHTML=`<div class="dex-card"><div class="top dex-top-inline"><i class="lens"></i><i class="led r"></i><i class="led y"></i><i class="led g"></i><span>SỔ TAY CỦA AN</span></div><div class="screen"><b>${all.length}</b> mục đã ghi · mốc tiếp theo ${goal}<div class="meter"><i style="width:${all.length/goal*100}%"></i></div></div><div class="types">${['Tất cả',...Object.keys(COL)].map(f=>`<button data-dfx="${f}" class="${f===filter?'on':''}" style="--c:${COL[f]||'#fff'}">${ICO[f]||'📚'} ${f==='Tất cả'?all.length:count(f)}<small>${f}</small></button>`).join('')}</div><input id="dq-in" placeholder="Tìm trong sổ tay" aria-label="Tìm trong sổ tay"><div class="dl">${cards()}</div></div>`;};
+  host.innerHTML=`<div class="dex-card"><div class="top dex-top-inline"><i class="lens"></i><i class="led r"></i><i class="led y"></i><i class="led g"></i><span>SỔ TAY CỦA AN</span></div><div class="screen"><b>${all.length}</b> mục đã ghi · mốc tiếp theo ${goal}<div class="meter"><i style="width:${all.length/goal*100}%"></i></div></div><div class="types">${['Tất cả',...Object.keys(COL)].map(f=>`<button data-dfx="${f}" class="${f===filter?'on':''}" style="--c:${COL[f]||'#fff'}">${ICO[f]||'📚'} ${f==='Tất cả'?all.length:count(f)}<small>${f}</small></button>`).join('')}</div><select id="dsort" aria-label="Sắp xếp sổ tay">${sortOpts(SORT_DEX_OPTS,getSort('sa_sort_dex'))}</select><input id="dq-in" placeholder="Tìm trong sổ tay" aria-label="Tìm trong sổ tay"><div class="dl">${cards()}</div></div>`;};
 const oldDraw=draw;draw=()=>{oldDraw();if(tab!=='map')return;
   const kids=[...main.children],h1=main.querySelector('h1');
   if(h1)h1.textContent=showMap?'Bản đồ tri thức':'Sổ tay Pokédex';
@@ -881,7 +921,7 @@ const oldDraw=draw;draw=()=>{oldDraw();if(tab!=='map')return;
   if(!showMap)renderInline();
   else map(true);
 };
-document.addEventListener('input',ev=>{if(ev.target.id==='dq-in'){const dl=$('#dexinline .dl');if(dl)dl.innerHTML=cards(ev.target.value.trim())}});
+document.addEventListener('input',ev=>{if(ev.target.id==='dq-in'){const dl=$('#dexinline .dl');if(dl)dl.innerHTML=cards(ev.target.value.trim())}});document.addEventListener('change',ev=>{if(ev.target.id==='dsort'){localStorage.sa_sort_dex=ev.target.value;const dl=$('#dexinline .dl');if(dl)dl.innerHTML=cards(($('#dq-in')?.value||'').trim())}if(ev.target.id==='dsort-m'){localStorage.sa_sort_dex=ev.target.value;const dl=box.querySelector('.dl');if(dl)dl.innerHTML=cards(($('#dq')?.value||'').trim())}});
 document.addEventListener('click',ev=>{
   if(ev.target.id==='mapbtn'){showMap=!showMap;draw();return}
   const fbtn=ev.target.closest('#dexinline [data-dfx]');
@@ -1450,46 +1490,108 @@ function ties(a){const out=[];for(const b of ok()){if(b.id===a.id)continue;let k
   out.push({b,k,why})}
   const order=Object.keys(KIND);return out.sort((x,y)=>order.indexOf(x.k)-order.indexOf(y.k)||y.b.id-x.b.id)}
 function mix(all){const q=Object.keys(KIND).map(k=>all.filter(x=>x.k===k)),out=[];while(q.some(a=>a.length))for(const a of q)if(a.length)out.push(a.shift());return out}
-let cur=null,page=0,trail=[],busyAnim=false,lastPages=1;
+let cur=null,page=0,trail=[],busyAnim=false,lastPages=1,wSeed=0,wMode='focus';
+const rngFor=seed=>{let s=(seed>>>0)||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}};
+const sortTies=(arr,mode)=>{const a=[...arr];
+  if(mode==='oldest')return a.sort((x,y)=>(x.b.t||x.b.id)-(y.b.t||y.b.id));
+  if(mode==='az')return a.sort((x,y)=>cmpName(nm(x.b),nm(y.b)));
+  if(mode==='za')return a.sort((x,y)=>cmpName(nm(y.b),nm(x.b)));
+  if(mode==='mix')return mix(a);
+  return a.sort((x,y)=>(y.b.t||y.b.id)-(x.b.t||x.b.id));
+};
+function renderGalaxy(){
+  const items=sortPhotos(ok(),getSort('sa_sort_web')).slice(0,28);
+  const rn=rngFor((wSeed+999)*7919+items.length);
+  const pts=new Map();
+  // Bố cục chòm sao gọn gàng: đặt các nút theo vòng xoắn có độ lệch ngẫu nhiên + hút về cùng lĩnh vực
+  const cats=[...new Set(items.map(e=>e.cat||'Đời sống'))];
+  items.forEach((e,i)=>{
+    const ci=Math.max(0,cats.indexOf(e.cat||'Đời sống'));
+    const baseA=(ci/Math.max(1,cats.length))*Math.PI*2 + (rn()-0.5)*0.95;
+    const baseR=12+Math.sqrt((i+0.5)/Math.max(1,items.length))*32 + (rn()-0.5)*8;
+    const x=Math.max(9,Math.min(91,50+Math.cos(baseA)*baseR));
+    const y=Math.max(10,Math.min(90,50+Math.sin(baseA)*baseR));
+    pts.set(e.id,{e,x,y});
+  });
+  let edges='';const seenE=new Set();
+  for(const e of items){
+    const p=pts.get(e.id);
+    const maxL=2+Math.floor(rn()*3);
+    for(const t of ties(e).slice(0,maxL)){
+      const q=pts.get(t.b.id);if(!q)continue;
+      const key=e.id<t.b.id?e.id+'-'+t.b.id:t.b.id+'-'+e.id;
+      if(seenE.has(key))continue;seenE.add(key);
+      const mx=(p.x+q.x)/2+(rn()-0.5)*10,my=(p.y+q.y)/2+(rn()-0.5)*10;
+      edges+=`<path class="edge" d="M${p.x.toFixed(1)} ${p.y.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}" stroke="${KIND[t.k][0]}" stroke-opacity=".58" stroke-width="1.8" vector-effect="non-scaling-stroke" ${t.k==='cat'||t.k==='time'?'stroke-dasharray="4 5"':''}/>`;
+    }
+  }
+  box.innerHTML=`<div class="wh"><button data-w="mode">‹ Xem từng tâm</button><b>🌌 Toàn cảnh liên kết</b><button data-w="x">✕</button></div>
+  <select id="wsort" aria-label="Sắp xếp mạng liên kết">${sortOpts([...SORT_ALBUM_OPTS.slice(0,4),['mix','Đa dạng loại liên kết']],getSort('sa_sort_web'))}</select>
+  <div class="web bloom">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none">${edges}</svg>
+    ${[...pts.values()].map(p=>`<button class="node galaxy" data-go="${+p.e.id}" style="left:${p.x.toFixed(1)}%;top:${p.y.toFixed(1)}%;--k:${HUE[p.e.cat]||'#9d8cff'}" title="${esc(nm(p.e))}"><img src="${esc(p.e.img)}" alt=""><span>${esc(nm(p.e))}</span></button>`).join('')}
+  </div>
+  <p class="wsub">${items.length} khám phá đang hiển thị gọn trong 1 khung (ưu tiên theo bộ lọc sắp xếp). Chạm nút bất kỳ để phóng vào tâm.</p>
+  <button data-w="shuffle">🎲 Biến hóa bố cục</button><button data-w="ai">✨ AI tìm thêm mối nối</button>
+  <div class="leg">${Object.values(KIND).map(([c,t])=>`<span style="--k:${c}">${t}</span>`).join('')}</div>`;
+}
 function view(bloom=true){
+  if(wMode==='galaxy')return renderGalaxy();
   const e=ok().find(v=>v.id===cur);if(!e){box.close();return}
-  const all=mix(ties(e)),pages=Math.max(1,Math.ceil(all.length/8));lastPages=pages;
+  const sortMode=getSort('sa_sort_web');
+  const all=sortTies(ties(e),sortMode);
+  const rn=rngFor((e.id%99991)+wSeed*131+page*37);
+  // Số nhánh biến hóa tự nhiên theo từng vật (từ 3 đến 10), không còn mặc định 8 dây khuôn mẫu
+  const perPage=Math.max(3,Math.min(10,3+Math.floor(rn()*8)));
+  const pages=Math.max(1,Math.ceil(all.length/perPage));lastPages=pages;
   page=((page%pages)+pages)%pages;
-  const near=all.slice(page*8,page*8+8);
+  const near=all.slice(page*perPage,page*perPage+perPage);
   const shown=new Set([e.id,...near.map(n=>n.b.id)]);
-  const angles=near.map((_,i)=>-Math.PI/2+i*2*Math.PI/Math.max(1,near.length));
-  const pos=angles.map(a=>[50+34*Math.cos(a),50+35*Math.sin(a)]);
+  const startA=-Math.PI/2+(rn()-0.5)*1.4;
+  const angles=near.map((_,i)=>startA+i*(2*Math.PI/Math.max(1,near.length))+(rn()-0.5)*(0.45/Math.max(1,near.length/4)));
+  const pos=angles.map((a,i)=>{const rBase=near.length>6?33:31;const rx=rBase+(rn()-0.5)*14;const ry=rBase+(rn()-0.5)*14;return[Math.max(12,Math.min(88,50+rx*Math.cos(a))),Math.max(12,Math.min(88,50+ry*Math.sin(a)))]});
 
-  // (5) Bóng mờ vòng ngoài: nhánh của nhánh
+  // (5) Bóng mờ vòng ngoài: số lượng nhánh phụ cũng ngẫu nhiên (0-2)
   const ghosts=[];let ghostLines='';
   near.forEach((n,i)=>{
-    const sub=mix(ties(n.b)).filter(x=>!shown.has(x.b.id)).slice(0,2);
+    const subCount=Math.floor(rn()*3);
+    const sub=sortTies(ties(n.b),sortMode).filter(x=>!shown.has(x.b.id)).slice(0,subCount);
     sub.forEach((s,j)=>{
       shown.add(s.b.id);
-      const a=angles[i]+(sub.length===1?0:(j===0?-0.22:0.22));
-      const gx=50+46*Math.cos(a),gy=50+46*Math.sin(a);
-      ghostLines+=`<path d="M${pos[i][0]} ${pos[i][1]}L${gx} ${gy}" stroke="${KIND[s.k][0]}" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>`;
+      const a=angles[i]+(sub.length===1?(rn()-0.5)*0.35:(j===0?-0.28:0.28)+(rn()-0.5)*0.12);
+      const gx=Math.max(7,Math.min(93,50+(44+rn()*3)*Math.cos(a))),gy=Math.max(7,Math.min(93,50+(44+rn()*3)*Math.sin(a)));
+      ghostLines+=`<path d="M${pos[i][0].toFixed(1)} ${pos[i][1].toFixed(1)}L${gx.toFixed(1)} ${gy.toFixed(1)}" stroke="${KIND[s.k][0]}" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>`;
       ghosts.push({b:s.b,k:s.k,x:gx,y:gy});
     });
   });
+
+  // Đường cong Bézier mềm mại thay vì đường thẳng cứng nhắc
+  const edgePaths=near.map((n,i)=>{
+    const [x,y]=pos[i];
+    const bend=(rn()-0.5)*18;
+    const dx=x-50,dy=y-50,len=Math.hypot(dx,dy)||1;
+    const cx=50+dx*0.5-(dy/len)*bend,cy=50+dy*0.5+(dx/len)*bend;
+    return `<path class="edge" d="M50 50Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}" stroke="${KIND[n.k][0]}" stroke-width="2.8" fill="none" vector-effect="non-scaling-stroke" ${n.k==='cat'||n.k==='time'?'stroke-dasharray="6 6"':''}/>`;
+  }).join('');
 
   // (4) Vệt đường đi (breadcrumb)
   const crumbItems=[...trail.map((id,idx)=>({e:ok().find(v=>v.id===id),idx})).filter(x=>x.e),{e,cur:true}];
   const crumbHtml=`<div class="crumb">${crumbItems.map((c,i)=>`${i?'<i>›</i>':''}<button ${c.cur?'class="now" disabled':`data-crumb="${c.idx}"`}>${esc(nm(c.e))}</button>`).join('')}</div>`;
 
   box.innerHTML=`<div class="wh"><button data-w="back" ${trail.length?'':'disabled'}>‹ Lùi</button><b>🕸️ Mạng liên kết</b><button data-w="x">✕</button></div>
+  <select id="wsort" aria-label="Sắp xếp mạng liên kết">${sortOpts([...SORT_ALBUM_OPTS.slice(0,4),['mix','Đa dạng loại liên kết']],sortMode)}</select>
   ${crumbHtml}
   <div class="web ${bloom?'bloom':''}">
     <svg viewBox="0 0 100 100" preserveAspectRatio="none">
       ${ghostLines}
-      ${near.map((n,i)=>`<path class="edge" d="M50 50L${pos[i][0]} ${pos[i][1]}" stroke="${KIND[n.k][0]}" stroke-width="3" vector-effect="non-scaling-stroke" ${n.k==='cat'||n.k==='time'?'stroke-dasharray="6 6"':''}/>`).join('')}
+      ${edgePaths}
     </svg>
     ${ghosts.map(g=>`<button class="node ghost" data-go="${+g.b.id}" style="left:${g.x}%;top:${g.y}%;--k:${KIND[g.k][0]}" title="${esc(nm(g.b))}"><img src="${esc(g.b.img)}" alt=""></button>`).join('')}
     <button class="node mid" data-w="open"><img src="${esc(e.img)}" alt=""><span>${esc(nm(e))}</span></button>
     ${near.map((n,i)=>`<button class="node branch" data-go="${+n.b.id}" style="left:${pos[i][0]}%;top:${pos[i][1]}%;--k:${KIND[n.k][0]};--d:${i*28}ms"><img src="${esc(n.b.img)}" alt=""><span>${esc(nm(n.b))}</span><em>${esc(n.why)}</em></button>`).join('')}
   </div>
-  <p class="wsub">${all.length?`${all.length} liên kết · vuốt ngang đổi nhánh, vuốt xuống để lùi.`:'Chưa có liên kết. Chụp thêm nhé.'}</p>
-  ${pages>1?`<button data-w="more">Nhánh khác (${page+1}/${pages})</button>`:''}<button data-w="ai">✨ AI tìm thêm mối nối</button>
+  <p class="wsub">${all.length?`${near.length}/${all.length} liên kết · hình chòm sao tự biến hóa theo từng vật.`:'Chưa có liên kết. Chụp thêm nhé.'}</p>
+  <button data-w="shuffle">🎲 Biến hóa</button><button data-w="mode">🌌 Toàn cảnh</button>${pages>1?`<button data-w="more">Nhánh khác (${page+1}/${pages})</button>`:''}<button data-w="ai">✨ AI tìm thêm mối nối</button>
   <div class="leg">${Object.values(KIND).map(([c,t])=>`<span style="--k:${c}">${t}</span>`).join('')}</div>`;
   const cr=box.querySelector('.crumb');if(cr)cr.scrollLeft=cr.scrollWidth;
 }
@@ -1523,10 +1625,12 @@ box.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const w=b.data
   if(w==='x')box.close();
   if(w==='back'&&trail.length){cur=trail.pop();page=0;view(true)}
   if(w==='more'){page++;view(true)}
+  if(w==='shuffle'){wSeed=(wSeed+1)%9999;view(true)}
+  if(w==='mode'){wMode=wMode==='galaxy'?'focus':'galaxy';view(true)}
   if(w==='ai')weave(b);
   if(w==='open'){box.close();open_(cur)}
   if(b.dataset.crumb!=null){const idx=+b.dataset.crumb;cur=trail[idx];trail=trail.slice(0,idx);page=0;view(true)}
-  if(b.dataset.go){flyTo(+b.dataset.go,b,true)}};
+  if(b.dataset.go){if(wMode==='galaxy'){wMode='focus';cur=+b.dataset.go;page=0;trail=[];view(true)}else flyTo(+b.dataset.go,b,true)}};
 
 // (2) Kéo và vuốt trên mạng liên kết
 let tx=null,ty=null;
@@ -1585,5 +1689,659 @@ draw();
 @keyframes edgeIn{from{opacity:0}}
 @keyframes midPop{from{opacity:.3;transform:scale(.75)}}
 @media(prefers-reduced-motion:reduce){.web.bloom .branch,.web.bloom .ghost,.web.bloom .edge,.web.bloom .mid{animation:none}}
+#web .galaxy{width:46px;z-index:2}#web .galaxy img{width:34px;height:34px;border-width:2.5px}#web .galaxy span{font-size:9px;max-width:56px}
 </style>
+<script>document.addEventListener('change',ev=>{if(ev.target.id==='wsort'){localStorage.sa_sort_web=ev.target.value;const btn=document.querySelector('#web [data-w="shuffle"]');if(btn){btn.click()}}});</script>
+
+<!-- === BẢN NÂNG CẤP V2: 30 CẤP BẬC + SMART MIND MAP + COLOR HUNT + SYNC DRIVE AN TOÀN === -->
+<style>
+  /* Giữ nguyên 100% giao diện gốc, chỉ bổ sung style cho badge/thẻ 30 bậc, Mind Map gọn, Color Hunt & Sync */
+  .rank-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:900;padding:2px 8px;border-radius:999px;border:2px solid #2d2a4a;color:#2d2a4a;box-shadow:0 2px 0 #2d2a4a;white-space:nowrap;line-height:1.2}
+  .rank-card{border:3px solid var(--rc,#2d2a4a)!important;background:var(--rbg,#fff)!important;box-shadow:0 4px 0 #2d2a4a,0 0 14px var(--rglow,transparent)!important}
+  .rank-myth{animation:mythGlow 2.4s ease-in-out infinite alternate}
+  @keyframes mythGlow{from{filter:brightness(1)}to{filter:brightness(1.07)}}
+  #yay.r-high>div{background:var(--rbg)!important;border-color:var(--rc)!important;box-shadow:0 0 0 4px #fff,0 0 44px var(--rglow)!important}
+  #yay.r-dark>div{color:#fff!important}
+  #yay.r-dark>div small{color:#ffe59a!important}
+
+  /* Smart Mind Map (Nhánh ngang gọn, giữ 100% ảnh, không bung vô tận) */
+  #map-tracker{background:#fff;border:2.5px solid #2d2a4a;border-radius:18px;padding:10px;margin:8px 0;box-shadow:0 3px 0 #2d2a4a}
+  .mt-jumps{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:8px}
+  .mt-jumps button{padding:6px 2px;font-size:16px;margin:0;border-radius:12px}
+  .mt-jumps small{display:block;font-size:10px;font-weight:900}
+  .mt-filters{display:flex;flex-wrap:wrap;gap:5px}
+  .mt-filters button{font-size:11px;padding:4px 9px;margin:0}
+  .mt-filters .on{background:#ffe59a}
+
+  #tree.sm-mode{height:auto;max-height:66vh;padding:10px;overflow:auto}
+  .sm-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .sm-bar button{font-size:11px;padding:5px 10px;margin:0}
+  .sm-bar .on{background:#ffe59a}
+  .sm-tree{display:flex;flex-direction:column;gap:8px;min-width:max-content}
+  .sm-root{display:flex;align-items:flex-start;gap:12px}
+  .sm-node{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:14px;border:2.5px solid #2d2a4a;background:#fff;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 2px 0 #2d2a4a;position:relative;color:#2d2a4a}
+  .sm-node img{width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid #2d2a4a;flex:0 0 28px}
+  .sm-node small{font-weight:700;opacity:.78;font-size:10px}
+  .sm-node.sm-dark{color:#fff}
+  .sm-kids{display:flex;flex-direction:column;gap:6px;padding-left:18px;margin-left:12px;border-left:2.5px dashed #9d8cff;position:relative}
+  .sm-kids>.sm-row{position:relative}
+  .sm-kids>.sm-row::before{content:"";position:absolute;left:-18px;top:18px;width:16px;border-top:2.5px solid #9d8cff}
+  .sm-row{display:flex;align-items:flex-start;gap:10px}
+  .sm-row-col{display:flex;flex-direction:column;gap:4px}
+  .sm-link-tag{font-size:10px;background:#ffe3f1;color:#b8255f;border:1.5px solid #e8457c;border-radius:999px;padding:1px 6px}
+  .sm-cross{display:flex;flex-wrap:wrap;gap:4px;padding:4px 0 2px 6px}
+  .sm-cross button{font-size:10px;padding:2px 7px;margin:0;background:#fff0f6;border:1.5px solid #e8457c;color:#9b1c4c;box-shadow:none}
+
+  /* Vòng quay Color Hunt */
+  #cw-dlg{width:min(92vw,380px);text-align:center}
+  .cw-wrap{position:relative;width:260px;height:260px;margin:12px auto}
+  .cw-ptr{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:26px;z-index:3;filter:drop-shadow(0 2px 0 #2d2a4a)}
+  #cw-wheel{width:100%;height:100%;border-radius:50%;border:5px solid #2d2a4a;box-shadow:0 5px 0 #2d2a4a;transition:transform 3.6s cubic-bezier(.17,.67,.12,1)}
+  .cw-center{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:#fff;border:4px solid #2d2a4a;display:grid;place-items:center;font-size:22px;z-index:2;box-shadow:0 3px 0 #2d2a4a}
+  .cw-res{background:#f8f6fc;border:2.5px dashed #2d2a4a;border-radius:16px;padding:10px;margin:10px 0;font-size:14px}
+  .cw-swatch{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid #2d2a4a;vertical-align:middle;margin-right:4px}
+
+  /* Bảng 30 bậc gọn trong tab Tôi */
+  #r30-box{margin-top:14px}
+  #r30-box summary{font-weight:900;background:#fff;border:2.5px solid #2d2a4a;border-radius:14px;padding:10px;cursor:pointer;box-shadow:0 3px 0 #2d2a4a}
+  .r30-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
+  .r30-item{padding:6px 8px;border-radius:12px;font-size:11px;line-height:1.3}
+
+  /* Badge cảnh báo đồng bộ Drive */
+  .sync-pill{display:inline-block;background:#fff3bf;border:2px solid #2d2a4a;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:900;margin:4px 0}
+  .sync-pill.ok{background:#d3f9d8}
+</style>
+
+<dialog id="cw-dlg">
+  <button id="cw-close" style="float:right;padding:2px 10px">✕</button>
+  <h3 style="margin:4px 0">🎨 Vòng quay săn màu</h3>
+  <p class="sub" style="margin:0;font-size:13px">Quay ra màu nào, đi săn đúng màu đó!</p>
+  <div class="cw-wrap">
+    <div class="cw-ptr">🔻</div>
+    <canvas id="cw-wheel" width="320" height="320"></canvas>
+    <div class="cw-center">🎨</div>
+  </div>
+  <div id="cw-res" class="cw-res">Bấm <b>Quay màu</b> để bắt đầu thử thách!</div>
+  <button id="cw-spin" style="background:#ff8fbd">🎲 Quay màu</button>
+  <button id="cw-take" style="background:#a9e6c3" hidden>➕ Nhận làm nhiệm vụ</button>
+</dialog>
+
+<script>
+(()=>{
+// =====================================================
+// 1. HỆ THỐNG 30 CẤP BẬC (THANG 100 ĐIỂM RÕ RÀNG)
+// =====================================================
+const RANKS = [
+  // Tầng 1: Phổ Thông (1–5)
+  {lv:1,  min:0,  max:3,   name:'Bụi Sơ Khai',       tier:'Phổ Thông',   xp:10,  stars:'◦',       bg:'#f6f5f9', col:'#8e8aa0', glow:'transparent'},
+  {lv:2,  min:4,  max:7,   name:'Mầm Quen Thuộc',    tier:'Phổ Thông',   xp:12,  stars:'·',       bg:'#f1f4f2', col:'#819488', glow:'transparent'},
+  {lv:3,  min:8,  max:11,  name:'Dấu Vết Nhỏ',       tier:'Phổ Thông',   xp:14,  stars:'☆',       bg:'#eef3f7', col:'#6f8596', glow:'transparent'},
+  {lv:4,  min:12, max:15,  name:'Nét Đời Thường',    tier:'Phổ Thông',   xp:16,  stars:'★',       bg:'#f4f0e8', col:'#8a795f', glow:'transparent'},
+  {lv:5,  min:16, max:19,  name:'Điểm Khởi Đầu',     tier:'Phổ Thông',   xp:18,  stars:'★☆',      bg:'#f0ede4', col:'#7a6b52', glow:'transparent'},
+  // Tầng 2: Tự Nhiên (6–10)
+  {lv:6,  min:20, max:23,  name:'Lá Non',            tier:'Tự Nhiên',    xp:22,  stars:'★★',      bg:'#eaf9ef', col:'#3b9b66', glow:'#3b9b6628'},
+  {lv:7,  min:24, max:27,  name:'Chồi Xanh',         tier:'Tự Nhiên',    xp:26,  stars:'★★☆',     bg:'#dff6e8', col:'#2f8f5b', glow:'#2f8f5b38'},
+  {lv:8,  min:28, max:31,  name:'Bụi Rậm',           tier:'Tự Nhiên',    xp:30,  stars:'★★★',     bg:'#d4f2e1', col:'#25804f', glow:'#25804f44'},
+  {lv:9,  min:32, max:35,  name:'Cánh Đồng',         tier:'Tự Nhiên',    xp:35,  stars:'★★★☆',    bg:'#c8edd8', col:'#1c6e42', glow:'#1c6e4250'},
+  {lv:10, min:36, max:39,  name:'Hương Rừng',        tier:'Tự Nhiên',    xp:40,  stars:'★★★★',    bg:'#bce8cf', col:'#155e37', glow:'#155e375c'},
+  // Tầng 3: Hiếm Gặp (11–15)
+  {lv:11, min:40, max:43,  name:'Giọt Lam',          tier:'Hiếm Gặp',    xp:48,  stars:'✦',       bg:'#e6f4ff', col:'#2f82d9', glow:'#2f82d938'},
+  {lv:12, min:44, max:47,  name:'Sóng Bạc',          tier:'Hiếm Gặp',    xp:56,  stars:'✦☆',      bg:'#d8ecff', col:'#2272c7', glow:'#2272c744'},
+  {lv:13, min:48, max:51,  name:'Băng Ngọc',         tier:'Hiếm Gặp',    xp:65,  stars:'✦✦',      bg:'#c9e5ff', col:'#175ca8', glow:'#175ca855'},
+  {lv:14, min:52, max:55,  name:'Lam Tinh',          tier:'Hiếm Gặp',    xp:75,  stars:'✦✦☆',     bg:'#baddff', col:'#0f4a8c', glow:'#0f4a8c66'},
+  {lv:15, min:56, max:59,  name:'Thủy Triều',        tier:'Hiếm Gặp',    xp:86,  stars:'✦✦✦',     bg:'#abd5ff', col:'#0b3c73', glow:'#0b3c7377'},
+  // Tầng 4: Sử Thi (16–20)
+  {lv:16, min:60, max:63,  name:'Tử Thạch',          tier:'Sử Thi',      xp:100, stars:'💠',      bg:'#f3e8ff', col:'#8a4fe0', glow:'#8a4fe044'},
+  {lv:17, min:64, max:67,  name:'Huyền Ảnh',         tier:'Sử Thi',      xp:115, stars:'💠✦',     bg:'#ebd9ff', col:'#7639cc', glow:'#7639cc55'},
+  {lv:18, min:68, max:71,  name:'Mộng Đêm',          tier:'Sử Thi',      xp:132, stars:'💠✦✦',    bg:'#e2ccff', col:'#6227b5', glow:'#6227b566'},
+  {lv:19, min:72, max:75,  name:'Tinh Vân',          tier:'Sử Thi',      xp:150, stars:'💠✦✦✦',   bg:'#d7baff', col:'#521b9e', glow:'#521b9e77'},
+  {lv:20, min:76, max:79,  name:'Ánh Tím Cổ',        tier:'Sử Thi',      xp:170, stars:'💠👑',    bg:'#cca8ff', col:'#431287', glow:'#43128788'},
+  // Tầng 5: Huyền Thoại (21–25)
+  {lv:21, min:80, max:82,  name:'Hổ Phách',          tier:'Huyền Thoại', xp:200, stars:'❂',       bg:'#fff7d6', col:'#d49100', glow:'#ffc61a55'},
+  {lv:22, min:83, max:85,  name:'Kim Dương',         tier:'Huyền Thoại', xp:230, stars:'❂✦',      bg:'#fff0bf', col:'#c27f00', glow:'#ffc61a70'},
+  {lv:23, min:86, max:88,  name:'Hoàng Kim',         tier:'Huyền Thoại', xp:265, stars:'❂✦✦',     bg:'#ffe89e', col:'#a86b00', glow:'#ffae0088'},
+  {lv:24, min:89, max:91,  name:'Nhật Thực',         tier:'Huyền Thoại', xp:305, stars:'❂✦✦✦',    bg:'#ffdf80', col:'#8f5700', glow:'#ff950099'},
+  {lv:25, min:92, max:94,  name:'Thái Dương',        tier:'Huyền Thoại', xp:350, stars:'👑❂',     bg:'#ffd45c', col:'#784600', glow:'#ff8800bb'},
+  // Tầng 6: Thần Thoại / Vũ Trụ (26–30)
+  {lv:26, min:95, max:95,  name:'Cực Quang',         tier:'Thần Thoại',  xp:410, stars:'👑✦',     bg:'linear-gradient(135deg,#e3fff7,#e9e3ff,#ffe3f1)', col:'#c4368a', glow:'#ff7fb088'},
+  {lv:27, min:96, max:96,  name:'Tinh Hà',           tier:'Thần Thoại',  xp:480, stars:'👑✦✦',    bg:'linear-gradient(135deg,#d6f0ff,#f0d6ff,#fff0c2)', col:'#7b2cbf', glow:'#9d4eddaa'},
+  {lv:28, min:97, max:97,  name:'Ngân Hà',           tier:'Thần Thoại',  xp:560, stars:'👑✦✦✦',   bg:'linear-gradient(135deg,#fff3b0,#ffd6e7,#d6f6ff)', col:'#d9480f', glow:'#ff922bbb'},
+  {lv:29, min:98, max:99,  name:'Thần Tích',         tier:'Thần Thoại',  xp:660, stars:'🌌👑',    bg:'linear-gradient(135deg,#3b2e68,#8e2de2,#ff4d8d)', col:'#ffe066', glow:'#ff4d8dcc', dark:true},
+  {lv:30, min:100,max:100, name:'Vũ Trụ Tối Thượng', tier:'Thần Thoại',  xp:800, stars:'🌌👑✨',  bg:'linear-gradient(135deg,#242040,#7209b7,#f72585,#4cc9f0)', col:'#ffd43b', glow:'#f72585dd', dark:true}
+];
+
+const scoreToLv = s => {
+  const n = Math.max(0, Math.min(100, Math.round(+s || 0)));
+  return (RANKS.find(r => n >= r.min && n <= r.max) || RANKS[0]).lv;
+};
+
+const getRank = e => {
+  let lv = Math.round(+(e?.rankLv || 0));
+  if (!lv && e?.rankScore != null) lv = scoreToLv(e.rankScore);
+  if (!lv) {
+    // Quy đổi tự động cho ảnh cũ đã lưu
+    if (e?.rarity === 'Rất hiếm') lv = e.shiny ? 24 : 21;
+    else if (e?.rarity === 'Hiếm') lv = e.shiny ? 15 : 12;
+    else {
+      const bonus = (e?.parent ? 3 : 0) + (e?.links?.length ? 2 : 0) + (e?.ties?.length ? 2 : 0) + (e?.group && e.group !== 'Khác' ? 2 : 0);
+      lv = Math.min(10, 4 + (String(e?.name||'').length % 4) + Math.floor(bonus / 2));
+    }
+  }
+  lv = Math.max(1, Math.min(30, lv));
+  return RANKS[lv - 1];
+};
+
+window.RANKS30 = RANKS;
+window.getRank30 = getRank;
+
+// Nâng cấp prompt AI để chấm 4 tiêu chí (tổng 100 điểm) -> quy đổi 30 cấp bậc
+look0 = (img, task, open_q) => {
+  const recent = JSON.stringify(list.filter(e => !e.pending).slice(-40).map(e => ({id:e.id, name:e.name, group:e.group})));
+  const known = JSON.stringify([...new Set(list.flatMap(e => [e.group, e.family, e.species].filter(Boolean)))].slice(-80));
+  const waiting = JSON.stringify(Object.values(ls('sa_grow', {})).flat().slice(-60));
+  const openList = JSON.stringify(open_q.map((n, i) => (i+1) + '. ' + n));
+  return ai(`Bạn là người giám định cẩn thận. Luôn đặt title/name tả đúng cảnh trong ảnh. species là đúng loại vật cụ thể (sạc dự phòng KHÔNG phải điện thoại). Nếu là người: species="Người", không đoán danh tính.
+Nhận diện vật hoặc hiện tượng chính trong ảnh. ${task ? 'Ảnh có đạt nhiệm vụ "' + task + '" không?' : ''}
+BẮT BUỘC CHẤM ĐIỂM THEO THANG 0-100 (rankScore) để xếp 30 cấp bậc:
+- A. Độ hiếm chủ thể (0-40đ): đại trà quanh nhà 5-10 | sinh vật/hiện tượng quen 15-25 | loài ít gặp/cấu trúc lạ 26-34 | rất hiếm/đặc hữu 35-40.
+- B. Giá trị khoa học & nhận diện (0-25đ): ít chi tiết 0-8 | rõ hình dáng 9-16 | rõ đặc điểm sinh học/vật lý hay 17-25.
+- C. Khoảnh khắc & độ khó chụp (0-20đ): vật đứng yên dễ chụp 0-6 | ánh sáng/bố cục đẹp 7-13 | hành vi tự nhiên/thời tiết hiếm/góc khó 14-20.
+- D. Chất lượng & liên kết dữ liệu (0-15đ): hơi mờ 0-5 | rõ nét 6-10 | rõ nét + nối nhánh sinh thái hay 11-15.
+Hãy chấm thật công bằng, phân hóa rõ (KHÔNG mặc định chấm thấp hết).
+Chỉ trả JSON {"name":"tên tiếng Việt ngắn","cat":"một trong: ${C.join(', ')}","group":"nhóm lớn","family":"nhánh con; không chắc thì rỗng","species":"tên loài cụ thể. Ưu tiên cây ${JSON.stringify(RAW)}. Tên đã có: ${known}","rankScore":50,"rankLv":13,"rankWhy":"giải thích điểm A+B+C+D ngắn gọn","rarity":"Thường|Hiếm|Rất hiếm","fact":"giải thích khoa học ngắn chắc chắn đúng","warning":"","ok":true,"note":"","parent":0,"rel":"quan hệ tối đa 4 từ","links":[],"matches":[],"related":[{"cat":"một trong ${C.join(', ')}","group":"","name":""}],"chain_steps":["","",""]}.
+Ảnh đã chụp (để chọn parent id thật sự liên quan hoặc 0): ${recent}. Ô đang chờ: ${waiting}. Nhiệm vụ đang mở: ${openList}.`, img);
+};
+
+// Chuẩn hóa info() nhận rankScore / rankLv (1..30)
+const _baseInfo = info;
+info = r => {
+  const out = _baseInfo(r);
+  let score = r.rankScore != null ? Math.max(0, Math.min(100, Math.round(+r.rankScore))) : null;
+  let lv = r.rankLv != null ? Math.round(+r.rankLv) : 0;
+  if (!lv && score != null) lv = scoreToLv(score);
+  if (!lv) {
+    const t = String(r.rarity || '').toLowerCase();
+    lv = /thần thoại/.test(t) ? 27 : /rất hiếm|huyền thoại/.test(t) ? 21 : /sử thi/.test(t) ? 17 : /hiếm/.test(t) ? 12 : 5;
+  }
+  lv = Math.max(1, Math.min(30, lv));
+  const rk = RANKS[lv - 1];
+  if (score == null) score = Math.round((rk.min + rk.max) / 2);
+  out.rankLv = lv;
+  out.rankScore = score;
+  out.rankWhy = String(r.rankWhy || '').slice(0, 140);
+  out.rarity = lv >= 21 ? 'Rất hiếm' : lv >= 11 ? 'Hiếm' : 'Thường';
+  return out;
+};
+
+// Popup chúc mừng theo 30 bậc
+const _baseKeep = keep;
+keep = async e => {
+  const n = list.length;
+  await _baseKeep(e);
+  if (list.length <= n || e.pending) return;
+  const rk = getRank(e);
+  const yayEl = $('#yay');
+  if (yayEl && !yayEl.hidden) {
+    yayEl.classList.remove('r-high', 'r-dark', 'rank-myth');
+    yayEl.classList.add('r-high');
+    if (rk.dark) yayEl.classList.add('r-dark');
+    if (rk.lv >= 26) yayEl.classList.add('rank-myth');
+    yayEl.style.setProperty('--rbg', rk.bg);
+    yayEl.style.setProperty('--rc', rk.col);
+    yayEl.style.setProperty('--rglow', rk.glow);
+    const em = yayEl.querySelector('em');
+    if (em) em.innerHTML = `${rk.stars} Bậc ${rk.lv}/30 · ${esc(rk.name)} (${rk.tier})${e.rankScore!=null?' · '+e.rankScore+'/100đ':''} · +${rk.xp} XP`;
+  }
+  // Đánh dấu có ảnh chưa đồng bộ Drive
+  const un = (+localStorage.sa_unsynced || 0) + 1;
+  localStorage.sa_unsynced = un;
+};
+
+// Nâng cấp thẻ bài tải về theo 30 bậc
+cardURL = async e => {
+  const rk = getRank(e);
+  const im = await loadImg(e.img);
+  const c = document.createElement('canvas'); c.width = 600; c.height = 840;
+  const x = c.getContext('2d'), m = Math.min(im.width, im.height);
+  if (rk.bg.startsWith('linear')) {
+    const g = x.createLinearGradient(0, 0, 600, 840);
+    if (rk.lv === 30) { g.addColorStop(0,'#242040'); g.addColorStop(0.35,'#7209b7'); g.addColorStop(0.7,'#f72585'); g.addColorStop(1,'#4cc9f0'); }
+    else if (rk.lv === 29) { g.addColorStop(0,'#3b2e68'); g.addColorStop(0.5,'#8e2de2'); g.addColorStop(1,'#ff4d8d'); }
+    else { g.addColorStop(0,'#e3fff7'); g.addColorStop(0.5,'#f0d6ff'); g.addColorStop(1,'#ffe3f1'); }
+    x.fillStyle = g;
+  } else x.fillStyle = rk.bg;
+  x.fillRect(0, 0, 600, 840);
+  x.strokeStyle = rk.col; x.lineWidth = 14; x.strokeRect(14, 14, 572, 812);
+  x.fillStyle = rk.dark ? '#1f1b38' : '#fff'; x.fillRect(32, 32, 536, 776);
+  x.drawImage(im, (im.width - m)/2, (im.height - m)/2, m, m, 52, 146, 496, 496);
+  x.fillStyle = rk.dark ? '#ffd43b' : '#2d2a4a';
+  x.font = '900 34px sans-serif'; x.fillText(e.title || e.name, 52, 86, 496);
+  x.font = '700 21px sans-serif'; x.fillStyle = rk.dark ? '#ffe066' : rk.col;
+  x.fillText(`BẬC ${rk.lv}/30 · ${rk.tier.toUpperCase()} · ${rk.stars}`, 52, 122, 496);
+  x.fillStyle = rk.dark ? '#fff' : '#2d2a4a';
+  x.font = '700 25px sans-serif'; x.fillText(`${e.cat} · ${e.group || ''}`, 52, 692, 496);
+  x.font = '700 21px sans-serif'; x.fillText(`${rk.name}${e.rankScore!=null?' ('+e.rankScore+'đ)':''} · ${new Date(e.t).toLocaleDateString('vi-VN')}`, 52, 732, 496);
+  return c.toDataURL('image/png', 0.92);
+};
+
+// Mở ảnh chi tiết hiển thị bậc 1..30 + điểm
+const _baseOpen = open_;
+open_ = id => {
+  _baseOpen(id);
+  const e = list.find(v => v.id === +id);
+  if (!e) return;
+  const rk = getRank(e);
+  const p = dlg.querySelector('p');
+  if (p && !p.querySelector('.rank-badge')) {
+    p.insertAdjacentHTML('afterbegin',
+      `<span class="rank-badge" style="background:${rk.bg};border-color:${rk.col};color:${rk.dark?'#fff':'#2d2a4a'};margin-bottom:6px">${rk.stars} Bậc ${rk.lv}/30 · ${esc(rk.name)} (${rk.tier})${e.rankScore!=null?' · '+e.rankScore+'/100đ':''}</span>` +
+      (e.rankWhy ? `<br><small style="color:#6e6890">Chấm điểm: ${esc(e.rankWhy)}</small>` : '') + '<br>'
+    );
+  }
+};
+
+// =====================================================
+// 2. SMART MIND MAP (GIỮ 100% ẢNH + DÂY CHÉO CHỈ HIỆN KHI CHỌN)
+// =====================================================
+let smDepth = 2, smFilter = 'all', smSelected = null;
+const smOpen = new Set();
+
+function matchMapFilter(e){
+  if (smFilter === 'all') return true;
+  if (smFilter === 'new7') return (Date.now() - (e.t || 0)) <= 7 * 864e5;
+  if (smFilter === 'unlinked') return !e.parent && !(e.links?.length) && !(e.ties?.length);
+  if (smFilter === 'nogroup') return !e.group || e.group === 'Khác';
+  return true;
+}
+
+function getCrossLinks(e, allItems){
+  const out = [];
+  const byId = new Map(allItems.map(v => [v.id, v]));
+  for (const t of (e.ties || [])) {
+    const b = byId.get(t.id);
+    if (b) out.push({b, why: t.why || 'AI nối'});
+  }
+  for (const name of (e.links || [])) {
+    const b = allItems.find(v => v.id !== e.id && ((v.species||v.name).toLowerCase() === String(name).toLowerCase()));
+    if (b && !out.some(x => x.b.id === b.id)) out.push({b, why: (e.why||{})[name] || 'liên quan'});
+  }
+  return out;
+}
+
+function renderSmartMindMap(){
+  const host = $('#tree');
+  if (!host) return;
+  host.classList.add('sm-mode');
+  const items = list.filter(e => !e.pending);
+  if (!items.length) {
+    host.innerHTML = '<p style="padding:18px;text-align:center">Chưa có khám phá nào. Chụp ảnh để bắt đầu vẽ Mind Map!</p>';
+    return;
+  }
+
+  // Cây phân loại thật: Lĩnh vực -> Nhóm -> Nhánh con (family) -> Loài/Ảnh (+ parent con)
+  const byId = new Map(items.map(e => [e.id, e]));
+  const childrenOf = new Map();
+  const rootMap = new Map(); // cat -> Map(grp -> Map(fam -> [items]))
+
+  for (const e of items) {
+    if (e.parent && byId.has(e.parent)) {
+      if (!childrenOf.has(e.parent)) childrenOf.set(e.parent, []);
+      childrenOf.get(e.parent).push(e);
+      continue;
+    }
+    const cat = C.includes(e.cat) ? e.cat : 'Đời sống';
+    const grp = (e.group || 'Khác').trim();
+    const fam = (e.family || '').trim() || '_direct';
+    if (!rootMap.has(cat)) rootMap.set(cat, new Map());
+    const gm = rootMap.get(cat);
+    if (!gm.has(grp)) gm.set(grp, new Map());
+    const fm = gm.get(grp);
+    if (!fm.has(fam)) fm.set(fam, []);
+    fm.get(fam).push(e);
+  }
+
+  const maxLvOf = arr => arr.reduce((m, e) => Math.max(m, getRank(e).lv), 0);
+
+  const renderItem = e => {
+    const rk = getRank(e);
+    const kids = childrenOf.get(e.id) || [];
+    const cross = getCrossLinks(e, items);
+    const hit = matchMapFilter(e);
+    const isExp = smDepth >= 4 || smOpen.has('e:' + e.id);
+    const isSel = smSelected === e.id;
+    const style = `--rc:${rk.col};--rbg:${rk.bg};--rglow:${rk.glow};opacity:${hit?'1':'0.22'};${(hit&&smFilter!=='all')||isSel?'outline:2.5px solid #ff4d8d;':''}`;
+    const node = `<div class="sm-node rank-card ${rk.dark?'sm-dark':''} ${rk.lv>=26?'rank-myth':''}" style="${style}" data-sm-item="${+e.id}">
+      <img src="${esc(e.img)}" alt="">
+      <span>${esc(e.title || e.name)}</span>
+      <span class="rank-badge" style="background:${rk.bg};border-color:${rk.col};color:${rk.dark?'#fff':'#2d2a4a'}">${rk.stars} B${rk.lv}</span>
+      ${e.rel ? `<span class="sm-link-tag">↳ ${esc(e.rel)}</span>` : ''}
+      ${cross.length ? `<span class="sm-link-tag">🔗 ${cross.length}</span>` : ''}
+      ${kids.length ? `<small>+${kids.length}</small>` : ''}
+    </div>`;
+    const crossHtml = (isSel && cross.length)
+      ? `<div class="sm-cross">${cross.map(x => `<button data-sm-open="${+x.b.id}">🔗 ${esc(x.b.title||x.b.name)} (${esc(x.why)})</button>`).join('')}</div>`
+      : '';
+    if (!kids.length || !isExp) return `<div class="sm-row"><div class="sm-row-col">${node}${crossHtml}</div></div>`;
+    return `<div class="sm-row"><div class="sm-row-col">${node}${crossHtml}</div><div class="sm-kids">${kids.map(renderItem).join('')}</div></div>`;
+  };
+
+  let html = `<div class="sm-bar">
+    <button data-smd="1" class="${smDepth===1?'on':''}">Tầng 1</button>
+    <button data-smd="2" class="${smDepth===2?'on':''}">Tầng 2 (Nhóm)</button>
+    <button data-smd="3" class="${smDepth===3?'on':''}">Tầng 3 (Ảnh)</button>
+    <button data-smd="4" class="${smDepth===4?'on':''}">Mở hết nhánh</button>
+  </div><div class="sm-tree">`;
+
+  for (const [cat, gm] of rootMap) {
+    const allCat = [...gm.values()].flatMap(fm => [...fm.values()].flat());
+    const cKey = 'c:' + cat;
+    const showCat = smDepth >= 2 || smOpen.has(cKey);
+    html += `<div class="sm-root">
+      <div class="sm-node" style="background:${HUE[cat]||'#e9e4ff'}" data-sm-tog="${esc(cKey)}">
+        <span>${ICON[cat]||'📌'} ${esc(cat)}</span> <small>(${allCat.length} · max B${maxLvOf(allCat)})</small>
+      </div>`;
+    if (showCat) {
+      html += `<div class="sm-kids">`;
+      for (const [grp, fm] of gm) {
+        const allGrp = [...fm.values()].flat();
+        const gKey = `g:${cat}/${grp}`;
+        const showGrp = smDepth >= 3 || smOpen.has(gKey);
+        html += `<div class="sm-row">
+          <div class="sm-node" data-sm-tog="${esc(gKey)}">
+            <span>${GI[grp]||'🔹'} ${esc(grp)}</span> <small>(${allGrp.length} · max B${maxLvOf(allGrp)})</small>
+          </div>`;
+        if (showGrp) {
+          html += `<div class="sm-kids">`;
+          for (const [fam, arr] of fm) {
+            if (fam === '_direct') {
+              html += arr.map(renderItem).join('');
+            } else {
+              const fKey = `f:${cat}/${grp}/${fam}`;
+              const showFam = smDepth >= 3 || smOpen.has(fKey);
+              html += `<div class="sm-row">
+                <div class="sm-node" style="background:#f5f2ff" data-sm-tog="${esc(fKey)}">
+                  <span>📂 ${esc(fam)}</span> <small>(${arr.length})</small>
+                </div>`;
+              if (showFam) html += `<div class="sm-kids">${arr.map(renderItem).join('')}</div>`;
+              html += `</div>`;
+            }
+          }
+          html += `</div>`;
+        }
+        html += `</div>`;
+      }
+      html += `</div>`;
+    }
+    html += `</div>`;
+  }
+  html += `</div>`;
+  host.innerHTML = html;
+}
+
+// =====================================================
+// 3. VÒNG QUAY SĂN MÀU (COLOR HUNT)
+// =====================================================
+const COLORS = [
+  {name:'Đỏ rực',      hex:'#e63946', tip:'hoa đỏ, biển báo, trái cây chín, nắp chai'},
+  {name:'Cam ấm',      hex:'#f77f00', tip:'lá úa, ánh đèn chiều, vỏ cam, gạch nung'},
+  {name:'Vàng tươi',   hex:'#fcbf49', tip:'hoa vàng, ánh nắng, đồ học tập, bướm'},
+  {name:'Xanh lá',     hex:'#2a9d8f', tip:'rêu, lá non, cỏ, côn trùng ngụy trang'},
+  {name:'Xanh ngọc',   hex:'#4cc9f0', tip:'mặt nước, bầu trời, đồ nhựa xanh ngọc'},
+  {name:'Xanh dương',  hex:'#3a56d4', tip:'bầu trời sâu, hoa đậu biếc, áo/đồ dùng'},
+  {name:'Tím mộng',    hex:'#8338ec', tip:'hoa tím, quả chín, mây chiều, vật trang trí'},
+  {name:'Hồng pastel', hex:'#ff8fab', tip:'hoa hồng/giấy, mây hoàng hôn, đồ ăn'},
+  {name:'Nâu đất',     hex:'#8d5b4c', tip:'vỏ cây, đất khô, gỗ mục, hạt dẻ, nấm gỗ'},
+  {name:'Trắng tinh',  hex:'#f8f9fa', tip:'mây trắng, hoa dại, lông chim, sỏi sáng'},
+  {name:'Đen tuyền',   hex:'#2b2d42', tip:'bóng đổ đậm, kiến/bọ đen, kim loại, đá tối'},
+  {name:'Ánh kim/Bạc', hex:'#adb5bd', tip:'giọt sương phản quang, kim loại, chìa khóa'}
+];
+
+let cwAngle = 0, cwPick = null, cwSpinning = false;
+const cwDlg = $('#cw-dlg');
+const cwCanvas = $('#cw-wheel');
+if (cwCanvas) {
+  const ctx = cwCanvas.getContext('2d'), R = cwCanvas.width / 2;
+  const step = (Math.PI * 2) / COLORS.length;
+  COLORS.forEach((c, i) => {
+    const a0 = i * step - Math.PI / 2, a1 = a0 + step;
+    ctx.beginPath(); ctx.moveTo(R, R); ctx.arc(R, R, R - 2, a0, a1); ctx.closePath();
+    ctx.fillStyle = c.hex; ctx.fill();
+    ctx.strokeStyle = '#2d2a4a'; ctx.lineWidth = 3; ctx.stroke();
+  });
+}
+
+// =====================================================
+// 4. ĐỒNG BỘ GOOGLE DRIVE AN TOÀN (GỘP THÔNG MINH THEO ID)
+// =====================================================
+function mergePhotoLists(localList, remoteList){
+  const byId = new Map();
+  for (const e of [...(remoteList || []), ...(localList || [])]) {
+    if (!e || !+e.id || !String(e.img || '').startsWith('data:image/')) continue;
+    const id = +e.id;
+    const prev = byId.get(id);
+    if (!prev) byId.set(id, {...e, id});
+    else {
+      // Giữ bản mới hơn / có thông tin đầy đủ hơn (ưu tiên bản không pending)
+      const pick = (prev.pending && !e.pending) ? e : (!prev.pending && e.pending) ? prev : ((e.t||0) >= (prev.t||0) ? e : prev);
+      byId.set(id, {...prev, ...pick, id});
+    }
+  }
+  return [...byId.values()].sort((a, b) => a.id - b.id);
+}
+
+async function smartDriveMerge(){
+  const cfg = (() => { try { return JSON.parse(localStorage.sa_fb || '{}'); } catch { return {}; } })();
+  if (!cfg.apiKey || !cfg.authDomain || !cfg.projectId) {
+    return say('Hãy nhập đủ Firebase config ở mục Cài đặt trước.');
+  }
+  say('Đang gộp dữ liệu với Google Drive...', []);
+  try {
+    if (!window.firebase) {
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    }
+    if (!window.firebase.auth) {
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    }
+    const app = window.firebase.apps?.length ? window.firebase.app() : window.firebase.initializeApp(cfg);
+    const auth = app.auth();
+    let tok = sessionStorage.sa_fb_tok || '';
+    if (!tok) {
+      const provider = new window.firebase.auth.GoogleAuthProvider();
+      provider.addScope('https://www.googleapis.com/auth/drive.appdata');
+      const res = await auth.signInWithPopup(provider);
+      tok = res.credential?.accessToken || '';
+      if (tok) sessionStorage.sa_fb_tok = tok;
+    }
+    if (!tok) throw Error('Không lấy được quyền Google Drive.');
+    const api = 'https://www.googleapis.com/drive/v3/files';
+    const call = async (u, o = {}) => {
+      const r = await fetch(u, {...o, headers:{Authorization:'Bearer ' + tok, ...o.headers}});
+      if (r.status === 401) { delete sessionStorage.sa_fb_tok; throw Error('Phiên đăng nhập hết hạn. Bấm đồng bộ lại.'); }
+      if (!r.ok) throw Error('Drive lỗi ' + r.status);
+      return r;
+    };
+    const f = (await (await call(api + "?spaces=appDataFolder&q=name%3D'sananh.json'&fields=files(id)")).json()).files?.[0];
+    let remoteData = {list: [], ls: {}};
+    if (f) {
+      try { remoteData = JSON.parse(await (await call(`${api}/${f.id}?alt=media`)).text()); } catch {}
+    }
+    const remoteList = Array.isArray(remoteData) ? remoteData : (remoteData.list || []);
+    const merged = mergePhotoLists(list, remoteList);
+    for (const e of merged) await put(e);
+    list = merged;
+
+    // Đẩy bản đã gộp ngược lên Drive
+    const payload = makeBackup();
+    const init = await call(`https://www.googleapis.com/upload/drive/v3/files${f ? '/' + f.id : ''}?uploadType=resumable`, {
+      method: f ? 'PATCH' : 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(f ? {} : {name:'sananh.json', parents:['appDataFolder']})
+    });
+    await call(init.headers.get('Location'), {method:'PUT', body: payload});
+    localStorage.sa_unsynced = '0';
+    localStorage.sa_last_sync = new Date().toLocaleTimeString('vi-VN');
+    localStorage.sa_bk = Date.now();
+    draw();
+    say(`✅ Đồng bộ gộp thành công! Hiện có ${list.length} ảnh (từ cả máy & Drive).`);
+  } catch (err) {
+    say('Lỗi đồng bộ gộp: ' + (err?.message || 'Thử lại sau.'));
+  }
+}
+
+// =====================================================
+// 5. HOOK GIAO DIỆN KHÔNG PHÁ VỠ LAYOUT GỐC
+// =====================================================
+const _baseDraw = draw;
+draw = () => {
+  _baseDraw();
+
+  // Tab Hôm nay: thêm nút Vòng quay săn màu cạnh Quay video
+  if (tab === 'today' && !$('#cw-open')) {
+    const anchor = main.querySelector('[data-vid="1"]') || main.querySelector('h1');
+    anchor?.insertAdjacentHTML('afterend', `<button id="cw-open" style="background:#ffe59a">🎨 Vòng quay săn màu</button>`);
+  }
+
+  // Tab Bản đồ: thêm thanh Quick Jump + bộ lọc + render Smart Mind Map
+  if (tab === 'map') {
+    const treeEl = main.querySelector('#tree');
+    if (treeEl && !$('#map-tracker')) {
+      const counts = Object.fromEntries(C.map(c => [c, list.filter(e => !e.pending && e.cat === c).length]));
+      const unlinked = list.filter(e => !e.pending && !e.parent && !(e.links?.length) && !(e.ties?.length)).length;
+      const jumps = C.map(c => `<button data-mj="${esc(c)}" style="background:${HUE[c]||'#fff'}" title="${esc(c)}">${ICON[c]}<small>${counts[c]}</small></button>`).join('');
+      treeEl.insertAdjacentHTML('beforebegin', `<div id="map-tracker">
+        <div class="mt-jumps">${jumps}</div>
+        <div class="mt-filters">
+          <button data-mf="all" class="${smFilter==='all'?'on':''}">Tất cả</button>
+          <button data-mf="new7" class="${smFilter==='new7'?'on':''}">🆕 7 ngày</button>
+          <button data-mf="unlinked" class="${smFilter==='unlinked'?'on':''}">🔗 Chưa nối (${unlinked})</button>
+          <button data-mf="nogroup" class="${smFilter==='nogroup'?'on':''}">⚠️ Chưa có nhóm</button>
+        </div>
+      </div>`);
+    }
+    if (treeEl) renderSmartMindMap();
+  }
+
+  // Tab Bộ sưu tập: tô khung thẻ theo 30 bậc
+  if (tab === 'album') {
+    main.querySelectorAll('#res figure[data-e]').forEach(fig => {
+      const e = list.find(v => v.id === +fig.dataset.e);
+      if (!e || fig.querySelector('.rank-badge')) return;
+      const rk = getRank(e);
+      fig.classList.add('rank-card');
+      fig.style.setProperty('--rc', rk.col);
+      fig.style.setProperty('--rbg', rk.bg);
+      fig.style.setProperty('--rglow', rk.glow);
+      if (rk.lv >= 26) fig.classList.add('rank-myth');
+      if (rk.dark) fig.style.color = '#fff';
+      fig.insertAdjacentHTML('beforeend', `<div style="margin-top:4px"><span class="rank-badge" style="background:${rk.bg};border-color:${rk.col};color:${rk.dark?'#fff':'#2d2a4a'}">${rk.stars} B${rk.lv}</span></div>`);
+    });
+  }
+
+  // Tab Tôi: thêm danh sách 30 bậc thu gọn gọn gàng
+  if (tab === 'me' && !$('#r30-box')) {
+    const counts = new Array(31).fill(0);
+    list.forEach(e => counts[getRank(e).lv]++);
+    main.insertAdjacentHTML('beforeend', `<details id="r30-box"><summary>🌟 Bảng 30 Cấp Bậc (bấm để xem chi tiết)</summary><div class="r30-grid">` +
+      RANKS.map(rk => `<div class="rank-card r30-item" style="--rc:${rk.col};--rbg:${rk.bg};--rglow:${rk.glow};color:${rk.dark?'#fff':'#2d2a4a'}"><b>${rk.stars} B${rk.lv}: ${esc(rk.name)}</b><br><small>${rk.tier} · ${rk.min}-${rk.max}đ · +${rk.xp} XP · ${counts[rk.lv]} ảnh</small></div>`).join('') +
+      `</div></details>`);
+  }
+
+  // Tab Cài đặt: thêm nút Đồng bộ gộp Drive + báo số ảnh chưa đẩy
+  if (tab === 'set' && !$('#fb-merge-btn')) {
+    const box = $('#fb-box');
+    const un = +localStorage.sa_unsynced || 0;
+    const last = localStorage.sa_last_sync || '';
+    const html = `<div style="margin-top:8px">
+      <span class="sync-pill ${un===0?'ok':''}">${un>0 ? `⚠️ Còn ${un} ảnh chưa đẩy lên Drive` : '✅ Đã đồng bộ gọn'}${last?' · '+last:''}</span><br>
+      <button id="fb-merge-btn" style="background:#a9e6c3">🔄 Đồng bộ ngay (Gộp thông minh, không mất ảnh)</button>
+    </div>`;
+    if (box) box.insertAdjacentHTML('beforeend', html);
+    else main.insertAdjacentHTML('beforeend', html);
+  }
+};
+
+// Sự kiện click cho Mind Map, Color Hunt, Sync
+document.addEventListener('click', ev => {
+  const dBtn = ev.target.closest('[data-smd]');
+  if (dBtn) { smDepth = +dBtn.dataset.smd; renderSmartMindMap(); return; }
+
+  const tog = ev.target.closest('[data-sm-tog]');
+  if (tog) {
+    const k = tog.dataset.smTog;
+    smOpen.has(k) ? smOpen.delete(k) : smOpen.add(k);
+    renderSmartMindMap();
+    return;
+  }
+
+  const it = ev.target.closest('[data-sm-item]');
+  if (it) {
+    const id = +it.dataset.smItem;
+    if (smSelected === id) open_(id);
+    else { smSelected = id; renderSmartMindMap(); }
+    return;
+  }
+
+  const op = ev.target.closest('[data-sm-open]');
+  if (op) { open_(+op.dataset.smOpen); return; }
+
+  const mf = ev.target.closest('[data-mf]');
+  if (mf) {
+    smFilter = mf.dataset.mf;
+    document.querySelectorAll('[data-mf]').forEach(b => b.classList.toggle('on', b.dataset.mf === smFilter));
+    renderSmartMindMap();
+    return;
+  }
+
+  const mj = ev.target.closest('[data-mj]');
+  if (mj) {
+    const cat = mj.dataset.mj;
+    const node = document.querySelector(`[data-sm-tog="c:${CSS.escape(cat)}"]`);
+    if (node) { node.scrollIntoView({behavior:'smooth', block:'center'}); if (!smOpen.has('c:' + cat)) { smOpen.add('c:' + cat); renderSmartMindMap(); } }
+    else say(`Nhánh ${cat} chưa có ảnh nào.`);
+    return;
+  }
+
+  // Color Hunt
+  if (ev.target.id === 'cw-open') { if (!cwDlg.open) cwDlg.showModal(); return; }
+  if (ev.target.id === 'cw-close') { cwDlg.close(); return; }
+  if (ev.target.id === 'cw-spin' && !cwSpinning) {
+    cwSpinning = true;
+    $('#cw-take').hidden = true;
+    const idx = Math.floor(Math.random() * COLORS.length);
+    const stepDeg = 360 / COLORS.length;
+    const targetDeg = 360 - (idx * stepDeg + stepDeg / 2);
+    cwAngle += 1440 + ((targetDeg - (cwAngle % 360) + 360) % 360);
+    cwCanvas.style.transform = `rotate(${cwAngle}deg)`;
+    setTimeout(() => {
+      cwSpinning = false;
+      cwPick = COLORS[idx];
+      $('#cw-res').innerHTML = `<b><span class="cw-swatch" style="background:${cwPick.hex}"></span>${cwPick.name}</b><br><small>Gợi ý săn: ${cwPick.tip}</small>`;
+      $('#cw-take').hidden = false;
+    }, 3650);
+    return;
+  }
+  if (ev.target.id === 'cw-take' && cwPick) {
+    const title = `Color Hunt: ${cwPick.name}`;
+    const steps = [
+      `Tìm 1 vật tự nhiên có màu ${cwPick.name.toLowerCase()}`,
+      `Tìm thêm 1 món đời sống cũng màu ${cwPick.name.toLowerCase()}`,
+      `Chụp 1 góc có sự tương phản màu với màu ${cwPick.name.toLowerCase()}`
+    ];
+    if (typeof pushChain === 'function') pushChain(title, steps);
+    else { const s = story(); s.chains.push({title, steps, i:0}); save_('sa_story', s); }
+    cwDlg.close();
+    tab = 'today';
+    draw();
+    say(`🎨 Đã thêm chuỗi săn màu: ${cwPick.name}!`);
+    return;
+  }
+
+  // Đồng bộ gộp Google Drive
+  if (ev.target.id === 'fb-merge-btn') { smartDriveMerge(); return; }
+});
+
+draw();
+})();
+</script>
+
 </body></html>
